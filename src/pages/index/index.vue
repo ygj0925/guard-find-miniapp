@@ -18,6 +18,25 @@ import { regionCityNames } from '@/utils/regions'
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '上海泊之湾公寓', backgroundColor: '#F5F7FF', enablePullDownRefresh: true } })
 const PAGE_SIZE = 10
 const headerScrolled = ref(false)
+const headerStyle = ref<Record<string, string>>({})
+
+function updateHeaderLayout() {
+  // #ifdef MP-WEIXIN
+  if (typeof uni.getWindowInfo !== 'function')
+    return
+  const { statusBarHeight = 0, windowWidth } = uni.getWindowInfo()
+  headerStyle.value = { '--home-status-bar-height': `${statusBarHeight}px` }
+  if (typeof uni.getMenuButtonBoundingClientRect !== 'function')
+    return
+  const menu = uni.getMenuButtonBoundingClientRect()
+  if (menu.height > 0 && menu.width > 0) {
+    // 标题行与微信胶囊对齐，固定头部、占位和筛选栏共用同一高度。
+    headerStyle.value['--home-nav-height'] = `${Math.max(44, menu.height + Math.max(0, menu.top - statusBarHeight) * 2)}px`
+    headerStyle.value['--home-capsule-space'] = `${windowWidth - menu.left + 12}px`
+  }
+  // #endif
+}
+
 onPageScroll(({ scrollTop }) => {
   const scrolled = scrollTop > 8
   if (headerScrolled.value !== scrolled)
@@ -40,7 +59,6 @@ const cityPickerOpen = ref(false)
 const cityHistory = ref<string[]>([])
 const locationLoading = ref(false)
 let locationRequest = 0
-const cityDisplay = computed(() => applied.value.city || '全国')
 const cityLabel = computed(() => applied.value.city ? `${applied.value.city.replace(/市$/, '')} · 全市` : '不限城市')
 type HomeTypeKey = 'whole' | 'room' | 'short' | 'apartment'
 const TYPE_TABS: { key: HomeTypeKey, label: string }[] = [
@@ -133,11 +151,6 @@ function chooseCity(city: string) {
   applyFilters()
 }
 
-function selectCityCompat(event: { detail: { value: string | number } }) {
-  const city = Number(event.detail.value) === 0 ? '' : cities.value[Number(event.detail.value)]
-  if (city !== undefined)
-    chooseCity(city)
-}
 let generation = 0
 let homeVersion = 0
 let disposed = false
@@ -337,6 +350,7 @@ function favoriteChanged(id: Property['id'], favorited: boolean) {
   items.value = items.value.map(item => item.id === id ? { ...item, isFavorited: favorited } : item)
 }
 onLoad(() => {
+  updateHeaderLayout()
   readCityHistory()
   void load(1)
   void loadHome()
@@ -361,31 +375,16 @@ onReachBottom(() => {
 </script>
 
 <template>
-  <view class="home-page app-tab-page">
+  <view class="home-page app-tab-page" :style="headerStyle">
     <view class="home-header-slot">
       <view class="home-sticky-header" :class="{ 'is-scrolled': headerScrolled }">
         <view class="home-header-content">
-          <view class="home-heading">
-            <view class="brand-block">
-              <text class="brand-name">{{ headerScrolled ? '全部房源' : '泊之湾' }}</text>
-              <text v-if="!headerScrolled" class="home-header-slogan">投一处，安心住下。</text>
-            </view>
-          </view>
-          <view class="home-toolbar">
-            <view class="heading-actions">
-              <picker class="city-picker-compat" :range="cities" :value="Math.max(0, cities.indexOf(draft.city))" @change="selectCityCompat" />
-              <button class="city-button app-tap" aria-label="选择城市" @tap="openCityPicker">
-                <view class="i-carbon-location text-5" aria-hidden="true" /><text class="city-label">{{ cityDisplay }}</text><view class="i-carbon-chevron-down text-3" aria-hidden="true" />
-              </button>
-              <button class="heading-chat app-tap" aria-label="在线咨询公寓管家" @tap="openChat">
-                <view class="i-carbon-chat text-7" aria-hidden="true" />
-              </button>
-            </view>
-          </view>
+          <text class="brand-name">泊之湾</text>
         </view>
       </view>
     </view>
     <view class="home-content">
+      <text class="home-header-slogan">投一处，安心住下。</text>
       <view class="search-box">
         <view class="i-carbon-search shrink-0 text-7 text-#6454ff" aria-hidden="true" />
         <input v-model="draft.keyword" class="search-input min-w-0 flex-1" placeholder="搜索小区、地铁、商圈或地址" aria-label="房源关键词" :maxlength="64" confirm-type="search" @confirm="applyFilters">
@@ -417,7 +416,7 @@ onReachBottom(() => {
             <button class="filter-button app-tap" :aria-expanded="filterOpen" aria-label="选择城市" @tap="openCityPicker">
               <view class="i-carbon-location text-5" aria-hidden="true" /><text class="filter-city-label">{{ cityLabel }}</text><view :class="filterOpen ? 'i-carbon-chevron-up' : 'i-carbon-chevron-down'" class="filter-toggle-icon ml-auto shrink-0 text-4" aria-label="展开筛选" @tap.stop="filterOpen = !filterOpen" />
             </button>
-            <picker class="min-w-0 flex-1" :range="SORT_TABS" range-key="label" :value="sortIndex" @change="selectSort">
+            <picker class="sort-picker min-w-0 flex-1" :range="SORT_TABS" range-key="label" :value="sortIndex" @change="selectSort">
               <view class="filter-button" role="button" aria-label="选择房源排序">
                 <view class="i-carbon-grid text-5" aria-hidden="true" /><text class="truncate">{{ SORT_TABS[sortIndex].label }}</text><view class="i-carbon-chevron-down ml-auto shrink-0 text-4" />
               </view>
@@ -519,6 +518,10 @@ onReachBottom(() => {
 
 <style scoped>
 .home-page {
+  --home-status-bar-height: var(--status-bar-height, env(safe-area-inset-top, 0px));
+  --home-nav-height: 48px;
+  --home-capsule-space: 104px;
+  --home-header-height: calc(var(--home-status-bar-height) + var(--home-nav-height));
   position: relative;
   box-sizing: border-box;
   overflow-x: hidden;
@@ -535,8 +538,7 @@ onReachBottom(() => {
   padding: 0 16px calc(126px + env(safe-area-inset-bottom));
 }
 .home-header-slot {
-  height: calc(env(safe-area-inset-top) + 56px);
-  min-height: 80px;
+  height: var(--home-header-height);
 }
 .home-sticky-header {
   position: fixed;
@@ -545,14 +547,12 @@ onReachBottom(() => {
   left: 0;
   box-sizing: border-box;
   z-index: 1000;
-  height: calc(env(safe-area-inset-top) + 56px);
-  min-height: 80px;
-  padding: calc(var(--status-bar-height, 20px) + 4px) 16px 0;
+  height: var(--home-header-height);
+  padding-top: var(--home-status-bar-height);
   background: transparent;
   transition:
     background-color 180ms ease,
-    box-shadow 180ms ease,
-    backdrop-filter 180ms ease;
+    box-shadow 180ms ease;
 }
 .home-sticky-header.is-scrolled {
   background: rgba(248, 250, 255, 0.98);
@@ -561,82 +561,40 @@ onReachBottom(() => {
 .home-header-content {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  box-sizing: border-box;
+  height: var(--home-nav-height);
   max-width: 720px;
   margin: 0 auto;
-}
-.home-heading {
-  min-width: 0;
-}
-.brand-block {
-  max-width: 60%;
+  padding: 0 16px;
+  /* #ifdef MP-WEIXIN */
+  padding-right: var(--home-capsule-space);
+  /* #endif */
 }
 .brand-name {
   display: block;
+  min-width: 0;
   overflow: hidden;
   color: var(--app-ink);
-  font-size: 21px;
-  font-weight: 800;
-  line-height: 28px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 32px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .home-header-slogan {
   display: block;
-  margin-top: 2px;
+  padding-top: 4px;
   color: var(--app-ink-soft);
-  font-size: 12px;
-  line-height: 18px;
-}
-.heading-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-  width: auto;
-}
-.city-picker-compat {
-  display: none;
-}
-.home-toolbar {
-  flex-shrink: 0;
-  display: block;
-}
-.city-button {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 22px;
-  background: transparent;
-  color: #223967;
-  max-width: 118px;
-  font-size: 15px;
-}
-.city-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 14px;
+  line-height: 22px;
   white-space: nowrap;
-}
-.heading-chat {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  background: transparent;
-  border-radius: 24px;
-  color: #223967;
 }
 .search-box {
   display: flex;
   align-items: center;
   gap: 10px;
   height: 56px;
-  margin-top: 22px;
+  margin-top: 16px;
   padding: 0 15px;
   border: 1px solid #edf1f8;
   border-radius: 28px;
@@ -725,7 +683,7 @@ onReachBottom(() => {
 }
 .filter-area.is-sticky {
   position: fixed;
-  top: calc(var(--status-bar-height, 20px) + 56px);
+  top: var(--home-header-height);
   right: 0;
   left: 0;
   box-sizing: border-box;
@@ -881,12 +839,11 @@ onReachBottom(() => {
 .secondary-title {
   display: none;
 }
-/* 微信胶囊占据右上角，品牌留在左侧，操作按钮放到下一行。 */
-/* #ifdef MP-WEIXIN */
-.home-sticky-header {
-  padding-top: calc(var(--status-bar-height, 20px) + 6px);
+@media (prefers-reduced-motion: reduce) {
+  .home-sticky-header {
+    transition: none;
+  }
 }
-/* #endif */
 @media (min-width: 420px) {
   .search-box {
     height: 58px;
