@@ -44,6 +44,10 @@ function openAgreement(type: 'user' | 'privacy') {
 }
 
 function go(url: string) {
+  if (url === '/pages/property/bookings') {
+    uni.switchTab({ url })
+    return
+  }
   if (requireLogin())
     uni.navigateTo({ url })
 }

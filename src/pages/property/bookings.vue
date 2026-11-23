@@ -40,7 +40,7 @@ const confirmingCancel = ref(false)
 const loading = ref(false)
 const error = ref('')
 const submitError = ref('')
-const loginRequired = ref(false)
+const loginRequired = ref(!useTokenStore().updateNowTime().hasLogin)
 const total = ref(0)
 const page = ref(0)
 const retryMore = ref(false)
@@ -73,6 +73,7 @@ onLoad((query) => {
 })
 onShow(() => {
   today.value = localDate()
+  syncLoginState()
   if (!propertyId.value)
     void load()
 })
@@ -92,12 +93,28 @@ function localDate() {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
-function requireLogin() {
+function syncLoginState() {
   loginRequired.value = !useTokenStore().updateNowTime().hasLogin
-  if (!loginRequired.value)
+  if (loginRequired.value) {
+    // The tab is public; discard private records and invalidate any previous request.
+    generation++
+    items.value = []
+    total.value = 0
+    page.value = 0
+    loading.value = false
+    error.value = ''
+    retryMore.value = false
+  }
+  return !loginRequired.value
+}
+function requireLogin() {
+  if (syncLoginState())
     return true
   toLoginPage()
   return false
+}
+function browseProperties() {
+  uni.switchTab({ url: '/pages/index/index' })
 }
 async function loadProperty() {
   const current = ++propertyGeneration
@@ -142,7 +159,7 @@ function switchRole(next: 'guest' | 'owner') {
 async function load(more = false) {
   if (propertyId.value || (more && (loading.value || items.value.length >= total.value)))
     return
-  if (!requireLogin())
+  if (!syncLoginState())
     return
   const current = ++generation
   const currentRole = role.value
@@ -391,18 +408,18 @@ function returnToProperty() {
               :loading="busy"
               @tap="submit"
             >
-              {{ busy ? '正在提交' : '提交预约' }}
+              {{ busy ? '正在提交' : loginRequired ? '登录后提交预约' : '提交预约' }}
             </button>
           </view>
         </view>
       </template>
 
       <template v-else>
-        <view class="mb-4 flex items-end justify-between gap-3">
-          <text class="text-24px text-app-ink font-bold">看房预约</text>
+        <view v-if="!loginRequired" class="mb-4 flex items-end justify-between gap-3">
+          <text class="text-lg text-app-ink font-bold">预约记录</text>
           <text v-if="!loading && !error && !loginRequired" class="text-xs text-app-muted">共 {{ total }} 条</text>
         </view>
-        <view class="app-panel grid grid-cols-2 gap-1 p-1">
+        <view v-if="!loginRequired" class="app-panel grid grid-cols-2 gap-1 p-1">
           <button
             class="app-tap min-h-11 rounded-xl text-sm font-semibold"
             :class="role === 'guest' ? 'bg-app-soft text-brand-blue' : 'bg-white text-app-muted'"
@@ -462,12 +479,17 @@ function returnToProperty() {
           </view>
         </template>
 
-        <view v-if="loginRequired" class="min-h-70 app-state gap-3 py-12">
-          <view class="i-carbon-locked h-9 w-9 text-app-muted" />
+        <view v-if="loginRequired" class="app-panel app-state gap-3 px-5 py-10">
+          <view class="h-16 w-16 flex items-center justify-center rounded-2xl bg-app-soft text-brand-blue">
+            <view class="i-carbon-calendar h-8 w-8" />
+          </view>
           <text class="text-base text-app-ink font-semibold">登录后查看预约</text>
-          <text class="text-sm text-app-muted">预约与联系方式仅对登录用户开放</text>
-          <button class="app-primary-button mt-2 max-w-60 w-full" @tap="load()">
+          <text class="text-sm text-app-muted leading-6">查看看房时间、确认进度和到访安排，也可以先浏览房源。</text>
+          <button class="app-primary-button mt-2 w-full" @tap="toLoginPage()">
             去登录
+          </button>
+          <button class="app-secondary-button w-full" @tap="browseProperties">
+            先看看房源
           </button>
         </view>
         <view v-else-if="loading" class="app-state gap-3 py-10">
@@ -503,7 +525,7 @@ function returnToProperty() {
 
 <style scoped>
 .bookings-page {
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--app-page-bottom-safe) + 24px);
 }
 
 .booking-form-page {

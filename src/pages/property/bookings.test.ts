@@ -111,7 +111,7 @@ describe('预约提交时间契约', () => {
     await submit()
     expect(mocks.create).toHaveBeenCalledExactlyOnceWith('property-1', payload)
     expect(uni.showToast).toHaveBeenCalledWith({ title: '预约已提交，待管家确认', icon: 'none' })
-    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({url:'/pages/property/booking-detail?id=booking-1'})
+    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({ url: '/pages/property/booking-detail?id=booking-1' })
   })
 
   it('仅使用 T 格式解析本地未来时间，兼容不接受空格日期的运行时', async () => {
@@ -185,11 +185,64 @@ describe('预约提交时间契约', () => {
     expect(mocks.create).toHaveBeenCalledTimes(2)
     expect(mocks.create).toHaveBeenNthCalledWith(2, 'property-1', payload)
     expect(wrapper!.text()).not.toContain('提交失败')
-    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({url:'/pages/property/booking-detail?id=booking-1'})
+    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({ url: '/pages/property/booking-detail?id=booking-1' })
   })
 })
 
 describe('预约提交状态与导航', () => {
+  it('未登录进入预约页停留展示提示，主动点击后才登录，登录返回后加载记录', async () => {
+    mocks.hasLogin = false
+    wrapper = mount(BookingsPage, { global: { stubs: { picker: true } } })
+    load?.({})
+    show?.()
+    await flushPromises()
+    expect(mocks.login).not.toHaveBeenCalled()
+    expect(mocks.bookings).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('登录后查看预约')
+    expect(wrapper.text()).not.toContain('收到的预约')
+    await wrapper.findAll('button').find(item => item.text() === '去登录')!.trigger('tap')
+    expect(mocks.login).toHaveBeenCalledOnce()
+    mocks.hasLogin = true
+    show?.()
+    await flushPromises()
+    expect(mocks.bookings).toHaveBeenCalledExactlyOnceWith('guest', 1)
+    expect(wrapper.text()).not.toContain('登录后查看预约')
+  })
+
+  it('游客可先看房源，不请求私人预约或跳转登录', async () => {
+    mocks.hasLogin = false
+    wrapper = mount(BookingsPage, { global: { stubs: { picker: true } } })
+    load?.({})
+    show?.()
+    await flushPromises()
+    await wrapper.findAll('button').find(item => item.text() === '先看看房源')!.trigger('tap')
+    expect(uni.switchTab).toHaveBeenCalledWith({ url: '/pages/index/index' })
+    expect(mocks.login).not.toHaveBeenCalled()
+    expect(mocks.bookings).not.toHaveBeenCalled()
+  })
+
+  it('退出登录再进入时清除旧记录，并忽略退出前迟到的预约结果', async () => {
+    const record = { id: 'private-1', propertyTitle: '旧账号预约房源', status: 1 }
+    mocks.bookings.mockResolvedValueOnce({ list: [record], total: 1 })
+    wrapper = mount(BookingsPage, { global: { stubs: { picker: true } } })
+    load?.({})
+    show?.()
+    await flushPromises()
+    expect(wrapper.text()).toContain(record.propertyTitle)
+    let resolve!: (value: unknown) => void
+    mocks.bookings.mockReturnValueOnce(new Promise((done) => {
+      resolve = done
+    }))
+    show?.()
+    mocks.hasLogin = false
+    show?.()
+    resolve({ list: [record], total: 1 })
+    await flushPromises()
+    expect(wrapper.text()).not.toContain(record.propertyTitle)
+    expect(wrapper.text()).toContain('登录后查看预约')
+    expect(mocks.login).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['owner', 'owner'],
     ['guest', 'guest'],
@@ -236,7 +289,7 @@ describe('预约提交状态与导航', () => {
     expect(wrapper!.get('.booking-submit-bar button').text()).toBe('提交预约')
     expect(mocks.create).toHaveBeenCalledOnce()
     expect(uni.showToast).toHaveBeenCalledWith({ title: '预约已提交，待管家确认', icon: 'none' })
-    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({url:'/pages/property/booking-detail?id=booking-1'})
+    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({ url: '/pages/property/booking-detail?id=booking-1' })
   })
 
   it('房源详情未完成时拒绝提交，加载成功后可提交', async () => {
@@ -261,7 +314,7 @@ describe('预约提交状态与导航', () => {
     expect(wrapper!.get('.booking-submit-bar button').attributes('disabled')).toBeUndefined()
     await submit()
     expect(mocks.create).toHaveBeenCalledExactlyOnceWith('property-1', payload)
-    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({url:'/pages/property/booking-detail?id=booking-1'})
+    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({ url: '/pages/property/booking-detail?id=booking-1' })
   })
 
   it('房源详情失败后禁用提交，点击重新加载房源成功后可提交', async () => {
@@ -286,14 +339,14 @@ describe('预约提交状态与导航', () => {
     expect(wrapper!.get('.booking-submit-bar button').attributes('disabled')).toBeUndefined()
     await submit()
     expect(mocks.create).toHaveBeenCalledExactlyOnceWith('property-1', payload)
-    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({url:'/pages/property/booking-detail?id=booking-1'})
+    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({ url: '/pages/property/booking-detail?id=booking-1' })
   })
 
   it('提交成功后直接进入新建预约的详情页', async () => {
     await open()
     await fill()
     await submit()
-    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({url:'/pages/property/booking-detail?id=booking-1'})
+    expect(uni.redirectTo).toHaveBeenCalledExactlyOnceWith({ url: '/pages/property/booking-detail?id=booking-1' })
     expect(uni.navigateBack).not.toHaveBeenCalled()
   })
 
