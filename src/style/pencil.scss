@@ -7,32 +7,32 @@
 .pencil-title {
   display: block;
   color: #142653;
-  font-size: 42rpx;
+  font-size: 21px;
   font-weight: 700;
-  line-height: 58rpx;
+  line-height: 29px;
 }
 .pencil-subtitle {
   display: block;
   margin-top: 8rpx;
   color: #5d6e90;
-  font-size: 24rpx;
-  line-height: 36rpx;
+  font-size: 12px;
+  line-height: 18px;
 }
 .pencil-primary {
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 98rpx;
+  min-height: 48px;
   margin: 0;
   padding: 20rpx 32rpx;
   border: 0;
-  border-radius: 49rpx;
-  background: #3569df;
+  border-radius: var(--app-button-radius);
+  background: var(--app-brand-blue);
   color: white;
-  font-size: 30rpx;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 42rpx;
+  line-height: 22px;
   transition: opacity 180ms ease;
 }
 .pencil-primary::after {
@@ -42,7 +42,7 @@
   opacity: 0.76;
 }
 .pencil-primary[disabled] {
-  background: #3569df;
+  background: var(--app-brand-blue);
   color: white;
   opacity: 0.55;
 }
@@ -51,12 +51,12 @@
   padding: 52rpx 28rpx;
   border-radius: 28rpx;
   background: white;
-  color: #7b88a4;
+  color: var(--app-muted);
   text-align: center;
 }
 .pencil-page .app-secondary-button {
   border-color: #e2e9f7;
-  border-radius: 22rpx;
+  border-radius: var(--app-button-radius);
   background: #f1f5fc;
   color: #5366f6;
 }

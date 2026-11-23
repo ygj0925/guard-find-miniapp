@@ -312,10 +312,10 @@ async function saveProfile() {
         正在加载资料…
       </view>
       <view v-else-if="!loaded" class="app-panel p-32rpx">
-        <text class="block text-28rpx text-app-ink-soft leading-40rpx" role="alert">
+        <text class="block text-sm text-app-ink-soft leading-20px" role="alert">
           {{ loadError || '请登录后重新加载资料' }}
         </text>
-        <button class="app-tap mt-24rpx app-secondary-button w-full" :disabled="busy" aria-label="重试加载资料" @tap="loadProfile">
+        <button class="app-tap app-secondary-button mt-24rpx w-full" :disabled="busy" aria-label="重试加载资料" @tap="loadProfile">
           重试加载
         </button>
       </view>
@@ -351,27 +351,27 @@ async function saveProfile() {
             {{ uploading ? '头像上传中…' : '选择头像' }}
           </button>
           <!-- #endif -->
-          <text class="text-24rpx text-app-muted leading-36rpx">支持 JPG、PNG 图片，大小不超过5MB</text>
+          <text class="text-xs text-app-muted leading-18px">支持 JPG、PNG 图片，大小不超过5MB</text>
           <button v-if="preview" class="app-tap app-secondary-button w-full" :disabled="busy" aria-label="移除头像" @tap="removeAvatar">
             移除头像
           </button>
         </view>
         <view v-if="uploadError" class="mt-24rpx">
-          <text class="block text-28rpx text-app-danger leading-40rpx" role="alert">{{ uploadError }}</text>
-          <button v-if="pendingImage" class="app-tap mt-16rpx app-secondary-button w-full" :disabled="busy" aria-label="重试头像上传" @tap="uploadAvatar">
+          <text class="block text-sm text-app-danger leading-20px" role="alert">{{ uploadError }}</text>
+          <button v-if="pendingImage" class="app-tap app-secondary-button mt-16rpx w-full" :disabled="busy" aria-label="重试头像上传" @tap="uploadAvatar">
             重试上传
           </button>
         </view>
 
         <view class="mt-40rpx">
-          <text class="block text-30rpx font-semibold leading-44rpx">昵称</text>
+          <text class="block text-15px font-semibold leading-22px">昵称</text>
           <!-- #ifdef MP-WEIXIN -->
           <input
             type="nickname"
             :value="nickname"
             :maxlength="64"
             :disabled="busy"
-            class="mt-16rpx min-h-96rpx rounded-16rpx bg-app-soft px-24rpx text-32rpx text-app-ink"
+            class="mt-16rpx min-h-96rpx rounded-16rpx bg-app-soft px-24rpx text-base text-app-ink"
             placeholder="请输入昵称"
             aria-label="昵称"
             @input="editNickname"
@@ -384,19 +384,19 @@ async function saveProfile() {
             :value="nickname"
             :maxlength="64"
             :disabled="busy"
-            class="mt-16rpx min-h-96rpx rounded-16rpx bg-app-soft px-24rpx text-32rpx text-app-ink"
+            class="mt-16rpx min-h-96rpx rounded-16rpx bg-app-soft px-24rpx text-base text-app-ink"
             placeholder="请输入昵称"
             aria-label="昵称"
             @input="editNickname"
             @blur="editNickname"
           >
           <!-- #endif -->
-          <text v-if="nicknameError" class="mt-12rpx block text-28rpx text-app-danger leading-40rpx" role="alert">{{ nicknameError }}</text>
-          <text v-else class="mt-12rpx block text-24rpx text-app-muted leading-36rpx">昵称不能为空，最多64个字符</text>
+          <text v-if="nicknameError" class="mt-12rpx block text-sm text-app-danger leading-20px" role="alert">{{ nicknameError }}</text>
+          <text v-else class="mt-12rpx block text-xs text-app-muted leading-18px">昵称不能为空，最多64个字符</text>
         </view>
-        <text v-if="saveError" class="mt-24rpx block text-28rpx text-app-danger leading-40rpx" role="alert">{{ saveError }}</text>
+        <text v-if="saveError" class="mt-24rpx block text-sm text-app-danger leading-20px" role="alert">{{ saveError }}</text>
         <button
-          class="app-tap mt-40rpx app-primary-button w-full"
+          class="app-tap app-primary-button mt-40rpx w-full"
           :disabled="busy || !!pendingImage"
           :loading="saving"
           aria-label="保存资料"

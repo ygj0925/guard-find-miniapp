@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 /**
  * 消息沟通页:会话列表(未读角标)+ 公寓管家固定入口。
  * WebSocket 推送触发单飞刷新，可见期间轮询兜底。
@@ -211,11 +212,7 @@ onPullDownRefresh(() => {
 
 <template>
   <view class="message-page pencil-page app-tab-page">
-    <view class="message-header-slot">
-      <view class="message-header">
-        <text class="message-heading">消息通知</text><text class="message-subheading">及时掌握房源动态与服务进展</text>
-      </view>
-    </view>
+    <WeChatPageHeader title="消息通知" subtitle="及时掌握房源动态与服务进展" :show-back="false" />
     <view class="message-content app-content pb-48rpx pt-0">
       <view v-if="!isAuthenticated" class="guest-state app-panel">
         <view class="guest-icon" aria-hidden="true">
@@ -243,20 +240,20 @@ onPullDownRefresh(() => {
               <view class="i-carbon-headset h-64rpx w-64rpx" />
             </view>
             <view class="min-w-0 flex-1">
-              <text class="block text-36rpx text-app-ink font-semibold leading-48rpx">公寓管家</text>
-              <text class="mt-8rpx block text-28rpx text-app-ink-soft leading-40rpx">
+              <text class="block text-lg text-app-ink font-semibold leading-24px">公寓管家</text>
+              <text class="mt-8rpx block text-sm text-app-ink-soft leading-20px">
                 房源咨询 · 看房预约
               </text>
             </view>
             <view v-if="supportUnread > 0" class="h-40rpx min-w-40rpx shrink-0 rounded-full bg-current px-8rpx text-center text-app-danger">
-              <text class="block text-22rpx text-white leading-40rpx">
+              <text class="block text-xs text-white leading-20px">
                 {{ supportUnread > 99 ? '99+' : supportUnread }}
               </text>
             </view>
             <view class="i-carbon-chevron-right h-36rpx w-36rpx shrink-0 text-app-muted" aria-hidden="true" />
           </button>
         </view>
-        <view class="mt-16rpx app-panel overflow-hidden">
+        <view class="app-panel mt-16rpx overflow-hidden">
           <button
             class="app-tap min-h-160rpx w-full flex items-center gap-24rpx bg-white p-32rpx text-left leading-normal"
             aria-label="查看业务通知"
@@ -266,8 +263,8 @@ onPullDownRefresh(() => {
               <view class="i-carbon-notification h-64rpx w-64rpx" />
             </view>
             <view class="min-w-0 flex-1">
-              <text class="block text-36rpx text-app-ink font-semibold leading-48rpx">业务通知</text>
-              <text class="mt-8rpx block text-28rpx text-app-ink-soft leading-40rpx">
+              <text class="block text-lg text-app-ink font-semibold leading-24px">业务通知</text>
+              <text class="mt-8rpx block text-sm text-app-ink-soft leading-20px">
                 预约确认等服务通知
               </text>
             </view>
@@ -278,9 +275,9 @@ onPullDownRefresh(() => {
         <view class="mt-40rpx">
           <view class="flex items-baseline justify-between gap-16rpx">
             <text class="app-section-title">会话</text>
-            <text v-if="conversations.length" class="text-24rpx text-app-muted">长按会话可删除</text>
+            <text v-if="conversations.length" class="text-xs text-app-muted">长按会话可删除</text>
           </view>
-          <view v-if="conversations.length" class="mt-20rpx app-panel overflow-hidden">
+          <view v-if="conversations.length" class="app-panel mt-20rpx overflow-hidden">
             <button
               v-for="conv in conversations"
               :key="conv.id"
@@ -302,30 +299,30 @@ onPullDownRefresh(() => {
                 class="h-104rpx w-104rpx flex shrink-0 items-center justify-center rounded-full bg-app-soft text-brand-blue"
                 aria-hidden="true"
               >
-                <text v-if="conv.peerNickname" class="text-40rpx font-semibold">
+                <text v-if="conv.peerNickname" class="text-xl font-semibold">
                   {{ conv.peerNickname.slice(0, 1) }}
                 </text>
                 <view v-else class="i-carbon-user h-48rpx w-48rpx" />
               </view>
               <view class="min-w-0 flex-1">
                 <view class="min-w-0 flex items-center gap-16rpx">
-                  <text class="min-w-0 flex-1 truncate text-32rpx text-app-ink font-semibold leading-44rpx">
+                  <text class="min-w-0 flex-1 truncate text-base text-app-ink font-semibold leading-22px">
                     {{ conv.peerNickname || '用户' }}
                   </text>
                   <text
                     v-if="conv.lastTime"
-                    class="max-w-220rpx shrink-0 truncate text-24rpx text-app-muted leading-36rpx"
+                    class="max-w-220rpx shrink-0 truncate text-xs text-app-muted leading-18px"
                     :aria-label="`最后消息时间：${conv.lastTime}`"
                   >
                     {{ conversationTime(conv.lastTime) }}
                   </text>
                 </view>
                 <view class="mt-8rpx min-w-0 flex items-center gap-16rpx">
-                  <text class="min-w-0 flex-1 truncate text-28rpx text-app-ink-soft leading-40rpx">
+                  <text class="min-w-0 flex-1 truncate text-sm text-app-ink-soft leading-20px">
                     {{ conv.lastMessage || '开始对话…' }}
                   </text>
                   <view v-if="conv.unreadCount > 0" class="h-36rpx min-w-36rpx shrink-0 rounded-full bg-current px-8rpx text-center text-app-danger">
-                    <text class="block text-20rpx text-white leading-36rpx">
+                    <text class="block text-xs text-white leading-18px">
                       {{ conv.unreadCount > 99 ? '99+' : conv.unreadCount }}
                     </text>
                   </view>
@@ -339,7 +336,7 @@ onPullDownRefresh(() => {
               </button>
             </view>
           </view>
-          <view v-else-if="loading" class="app-state text-28rpx text-app-muted">
+          <view v-else-if="loading" class="app-state text-sm text-app-muted">
             <text>正在加载会话…</text>
           </view>
           <view v-else-if="error" class="app-state">
@@ -352,8 +349,8 @@ onPullDownRefresh(() => {
             <view class="mx-auto h-112rpx w-112rpx flex items-center justify-center rounded-full bg-app-soft text-brand-blue" aria-hidden="true">
               <view class="i-carbon-chat h-56rpx w-56rpx" />
             </view>
-            <text class="mt-24rpx block text-32rpx text-app-ink font-semibold">还没有会话</text>
-            <text class="mt-12rpx block text-28rpx text-app-muted leading-44rpx">
+            <text class="mt-24rpx block text-base text-app-ink font-semibold">还没有会话</text>
+            <text class="mt-12rpx block text-sm text-app-muted leading-22px">
               从房源详情发起沟通，或联系公寓管家
             </text>
           </view>
@@ -369,43 +366,8 @@ onPullDownRefresh(() => {
   min-height: calc(var(--app-viewport-height) + env(safe-area-inset-bottom));
   padding-bottom: calc(var(--app-page-bottom-safe) + 24rpx);
 }
-.message-header-slot {
-  height: calc(var(--status-bar-height, 0px) + 186rpx);
-  min-height: 186rpx;
-}
-.message-header {
-  padding: calc(var(--status-bar-height, 0px) + 52rpx) 45rpx 28rpx;
-  box-sizing: border-box;
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 1000;
-  background: rgba(248, 250, 255, 0.98);
-  box-shadow: 0 6rpx 18rpx rgba(54, 79, 144, 0.08);
-}
-.message-heading {
-  display: block;
-  color: #142653;
-  font-size: 42rpx;
-  font-weight: 700;
-  line-height: 60rpx;
-}
-.message-subheading {
-  display: block;
-  margin-top: 8rpx;
-  color: #5d6e90;
-  font-size: 24rpx;
-  line-height: 38rpx;
-}
 .message-content {
-  padding: 0 38rpx;
-}
-.message-content :deep(.app-panel) {
-  border: 1rpx solid #e4ebf7;
-  border-radius: 28rpx;
-  background: white;
-  box-shadow: 0 8rpx 22rpx rgba(47, 78, 153, 0.08);
+  padding-top: 16px;
 }
 .guest-state {
   display: flex;
@@ -427,16 +389,16 @@ onPullDownRefresh(() => {
 .guest-title {
   margin-top: 32rpx;
   color: #26365e;
-  font-size: 34rpx;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 48rpx;
+  line-height: 26px;
 }
 .guest-copy {
   max-width: 540rpx;
   margin-top: 16rpx;
-  color: #7181a3;
-  font-size: 28rpx;
-  line-height: 44rpx;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 22px;
 }
 .guest-login {
   width: 100%;
@@ -448,6 +410,6 @@ onPullDownRefresh(() => {
   padding: 0 24rpx;
   background: transparent;
   color: #3569df;
-  font-size: 28rpx;
+  font-size: 14px;
 }
 </style>

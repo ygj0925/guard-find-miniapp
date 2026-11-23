@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Property } from '@/api/property'
 import type { Reception } from '@/api/operations'
-import { fetchReception,startConsult,availabilityLabels } from '@/api/operations'
+import { availabilityLabels, fetchReception, startConsult } from '@/api/operations'
 import type { HttpError } from '@/http/types'
 import {
   fetchPropertyDetail,
@@ -24,7 +24,7 @@ definePage({
 })
 
 const id = ref('')
-const reception = ref<Reception|null>(null)
+const reception = ref<Reception | null>(null)
 const property = ref<Property | null>(null)
 const loading = ref(true)
 const loadError = ref('')
@@ -127,7 +127,17 @@ async function load() {
       return
     property.value = data || null
     missing.value = !data
-    if(data){try{const extra=await fetchReception(String(data.id));if(version===requestVersion)reception.value=extra}catch{if(version===requestVersion)reception.value=null}}
+    if (data) {
+      try {
+        const extra = await fetchReception(String(data.id))
+        if (version === requestVersion)
+          reception.value = extra
+      }
+      catch {
+        if (version === requestVersion)
+          reception.value = null
+      }
+    }
   }
   catch (error: unknown) {
     if (version !== requestVersion)
@@ -183,7 +193,10 @@ async function favorite() {
   }
 }
 function book() {
-  if(reception.value && reception.value.availability!=='ACTIVE'){uni.showToast({title:'该房源暂不接待新的预约',icon:'none'});return}
+  if (reception.value && reception.value.availability !== 'ACTIVE') {
+    uni.showToast({ title: '该房源暂不接待新的预约', icon: 'none' })
+    return
+  }
   if (property.value && requireLogin())
     uni.navigateTo({ url: `/pages/property/bookings?propertyId=${encodeURIComponent(String(property.value.id))}` })
 }
@@ -199,13 +212,17 @@ async function chatWithOwner() {
   if (chatting.value || !property.value || !requireLogin())
     return
   const item = property.value
-  const targetUserId=reception.value?.managerId || item.userId
+  const targetUserId = reception.value?.managerId || item.userId
   chatting.value = true
   const version = requestVersion
   const accessToken = useTokenStore().validToken
   try {
-    await startConsult(String(item.id),!targetUserId)
-    if(!targetUserId){if(version===requestVersion&&accessToken===useTokenStore().validToken)uni.navigateTo({url:'/pages/message/chat?mode=support'});return}
+    await startConsult(String(item.id), !targetUserId)
+    if (!targetUserId) {
+      if (version === requestVersion && accessToken === useTokenStore().validToken)
+        uni.navigateTo({ url: '/pages/message/chat?mode=support' })
+      return
+    }
     const user = await useUserStore().fetchUserInfo({ commit: false })
     if (version !== requestVersion || !requireLogin() || accessToken !== useTokenStore().validToken)
       return
@@ -229,10 +246,13 @@ async function chatWithOwner() {
     chatting.value = false
   }
 }
-function navigateToProperty(){
- const meta=property.value?.publicLatitude != null ? { latitude: property.value.publicLatitude, longitude: property.value.publicLongitude, meetingPoint: property.value.locationLabel } : reception.value
- if(meta?.latitude==null || meta.longitude==null){uni.showToast({title:'位置暂未配置，请联系管家确认集合地点',icon:'none'});return}
- uni.openLocation({latitude:Number(meta.latitude),longitude:Number(meta.longitude),name:property.value?.title||'看房地点',address:meta.meetingPoint||'',fail:()=>uni.showToast({title:'导航打开失败，请使用集合地点与管家确认',icon:'none'})})
+function navigateToProperty() {
+  const meta = property.value?.publicLatitude != null ? { latitude: property.value.publicLatitude, longitude: property.value.publicLongitude, meetingPoint: property.value.locationLabel } : reception.value
+  if (meta?.latitude == null || meta.longitude == null) {
+    uni.showToast({ title: '位置暂未配置，请联系管家确认集合地点', icon: 'none' })
+    return
+  }
+  uni.openLocation({ latitude: Number(meta.latitude), longitude: Number(meta.longitude), name: property.value?.title || '看房地点', address: meta.meetingPoint || '', fail: () => uni.showToast({ title: '导航打开失败，请使用集合地点与管家确认', icon: 'none' }) })
 }
 function returnToProperties() {
   uni.switchTab({ url: '/pages/index/index' })
@@ -249,7 +269,9 @@ function returnToProperties() {
         <text v-if="reception.reopenDate" class="mt-2 block text-sm">预计重新开放：{{ reception.reopenDate }}</text>
         <text v-if="reception.meetingPoint" class="mt-3 block">集合地点：{{ reception.meetingPoint }}</text>
         <text v-if="reception.instructions" class="mt-2 block whitespace-pre-wrap">{{ reception.instructions }}</text>
-        <button v-if="property.publicLatitude == null" class="app-secondary-button mt-4" @tap="navigateToProperty">地图导航 / 到访指引</button>
+        <button v-if="property.publicLatitude == null" class="app-secondary-button mt-4" @tap="navigateToProperty">
+          地图导航 / 到访指引
+        </button>
       </view>
       <view v-if="loading" class="min-h-90 app-state gap-3 py-16">
         <view class="i-carbon-circle-dash h-8 w-8 animate-spin text-brand-blue" />
@@ -260,7 +282,7 @@ function returnToProperties() {
         <view class="i-carbon-warning-alt h-9 w-9 text-app-warning" />
         <text class="text-base text-app-ink font-semibold">房源加载失败</text>
         <text class="text-center text-sm text-app-muted leading-6">{{ loadError }}</text>
-        <button class="mt-3 app-secondary-button max-w-60 w-full" @tap="load">
+        <button class="app-secondary-button mt-3 max-w-60 w-full" @tap="load">
           重新加载
         </button>
         <button class="app-tap min-h-11 px-4 text-sm text-brand-blue" @tap="returnToProperties">
@@ -271,7 +293,7 @@ function returnToProperties() {
         <view class="i-carbon-home h-9 w-9 text-app-muted" />
         <text class="text-base text-app-ink font-semibold">房源不存在或已下架</text>
         <text class="text-sm text-app-muted">可重新加载，或返回列表查看其他房源</text>
-        <button class="mt-3 app-secondary-button max-w-60 w-full" @tap="load">
+        <button class="app-secondary-button mt-3 max-w-60 w-full" @tap="load">
           重新加载
         </button>
         <button class="app-tap min-h-11 px-4 text-sm text-brand-blue" @tap="returnToProperties">
@@ -323,7 +345,7 @@ function returnToProperties() {
           </view>
         </view>
 
-        <view class="mt-4 app-panel p-4">
+        <view class="app-panel mt-4 p-4">
           <view class="flex flex-wrap items-center gap-2">
             <text v-if="property.title" class="min-w-0 flex-1 break-words text-22px text-app-ink font-bold leading-8">{{ property.title }}</text>
             <view v-if="property.ownerIsManager === true" class="flex shrink-0 items-center gap-1 rounded-md bg-app-soft px-2 py-1 text-xs text-brand-blue">
@@ -343,7 +365,7 @@ function returnToProperties() {
           </view>
         </view>
 
-        <view v-if="metadata.length" class="mt-3 app-panel p-4">
+        <view v-if="metadata.length" class="app-panel mt-3 p-4">
           <text class="app-section-title">房源信息</text>
           <view class="grid grid-cols-2 mt-4 gap-x-4 gap-y-4">
             <view v-for="field in metadata" :key="field.label" class="min-w-0">
@@ -353,7 +375,7 @@ function returnToProperties() {
           </view>
         </view>
 
-        <view v-if="locationSummary || property.address" class="mt-3 app-panel p-4">
+        <view v-if="locationSummary || property.address" class="app-panel mt-3 p-4">
           <view class="flex items-center gap-2">
             <view class="i-carbon-location h-5 w-5 text-app-ink" />
             <text class="app-section-title">位置</text>
@@ -361,10 +383,12 @@ function returnToProperties() {
           <text v-if="locationSummary" class="mt-3 block break-words text-sm text-app-ink-soft leading-6">{{ locationSummary }}</text>
           <text v-if="property.address" class="mt-1 block break-words text-sm text-app-muted leading-6">{{ property.address }}</text>
           <text v-if="property.locationLabel" class="mt-2 block text-sm text-app-muted">公开位置：{{ property.locationLabel }}</text>
-          <button v-if="property.publicLatitude != null && property.publicLongitude != null" class="app-secondary-button mt-3" @tap="navigateToProperty">导航到公开位置</button>
+          <button v-if="property.publicLatitude != null && property.publicLongitude != null" class="app-secondary-button mt-3" @tap="navigateToProperty">
+            导航到公开位置
+          </button>
         </view>
 
-        <view v-if="facilities.length" class="mt-3 app-panel p-4">
+        <view v-if="facilities.length" class="app-panel mt-3 p-4">
           <view class="flex items-center gap-2">
             <view class="i-carbon-cube h-5 w-5 text-app-ink" />
             <text class="app-section-title">配套设施</text>
@@ -377,7 +401,7 @@ function returnToProperties() {
           </view>
         </view>
 
-        <view v-if="property.description" class="mt-3 app-panel p-4">
+        <view v-if="property.description" class="app-panel mt-3 p-4">
           <view class="flex items-center gap-2">
             <view class="i-carbon-document h-5 w-5 text-app-ink" />
             <text class="app-section-title">房源介绍</text>
@@ -385,7 +409,7 @@ function returnToProperties() {
           <text class="mt-3 block whitespace-pre-wrap break-words text-sm text-app-ink-soft leading-7">{{ property.description }}</text>
         </view>
 
-        <view class="mt-3 app-panel p-4">
+        <view class="app-panel mt-3 p-4">
           <view class="flex items-center gap-2">
             <view class="i-carbon-user h-5 w-5 text-app-ink" />
             <text class="app-section-title">{{ property.userId ? '联系房东' : '联系管家' }}</text>
@@ -405,11 +429,11 @@ function returnToProperties() {
               @tap="favorite"
             >
               <view class="i-carbon-star h-6 w-6" />
-              <text class="text-10px">{{ property.isFavorited ? '已收藏' : '收藏' }}</text>
+              <text class="text-xs">{{ property.isFavorited ? '已收藏' : '收藏' }}</text>
             </button>
             <button class="app-tap flex flex-col items-center justify-center gap-1 text-app-ink-soft" aria-label="拨打联系电话" @tap="callOwner">
               <view class="i-carbon-phone h-6 w-6" />
-              <text class="text-10px">电话</text>
+              <text class="text-xs">电话</text>
             </button>
             <button class="app-secondary-button" :disabled="chatting" :loading="chatting" @tap="chatWithOwner">
               {{ property.userId ? '咨询房东' : '咨询管家' }}
@@ -427,9 +451,7 @@ function returnToProperties() {
 <style scoped>
 .detail-page {
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(circle at 88% 0, rgba(169, 194, 255, 0.5), transparent 32%),
-    #f5f7ff;
+  background: radial-gradient(circle at 88% 0, rgba(169, 194, 255, 0.5), transparent 32%), #f5f7ff;
 }
 
 .detail-media {

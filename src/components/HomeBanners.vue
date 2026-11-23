@@ -22,7 +22,7 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
   <swiper class="banner-swiper" :indicator-dots="displayed.length > 1" indicator-color="#ffffff70" indicator-active-color="#ffffff" :circular="displayed.length > 1" :autoplay="displayed.length > 1" :interval="6000">
     <swiper-item v-for="banner in displayed" :key="banner.id">
       <button class="home-banner app-tap" :aria-label="banner.title" @tap="emit('select', banner)">
-        <image :src="banner.imageUrl && !failed.includes(banner.id) ? banner.imageUrl : '/static/images/home-banner.png'" mode="aspectFill" class="banner-image" aria-hidden="true" @error="failed.push(banner.id)" />
+        <image :src="banner.imageUrl && !failed.includes(banner.id) ? banner.imageUrl : '/static/images/home-banner.jpg'" mode="aspectFill" class="banner-image" aria-hidden="true" @error="failed.push(banner.id)" />
         <view class="banner-shade" />
         <view class="banner-copy">
           <text class="banner-title">{{ banner.title }}</text>
@@ -39,11 +39,11 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
 
 <style scoped>
 .banner-swiper {
-  height: 112px;
-  margin-top: 22px;
-  border-radius: 24px;
+  height: 120px;
+  margin-top: 16px;
+  border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 10px 22px rgba(47, 78, 153, 0.12);
+  box-shadow: none;
 }
 .home-banner {
   position: relative;
@@ -51,7 +51,7 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
   width: 100%;
   padding: 0;
   background: #5366f6;
-  border-radius: 24px;
+  border-radius: 20px;
   text-align: left;
 }
 .banner-image {
@@ -63,7 +63,12 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
 .banner-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(50, 67, 220, 0.95) 0%, rgba(62, 86, 228, 0.78) 42%, rgba(62, 86, 228, 0.04) 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(50, 67, 220, 0.95) 0%,
+    rgba(62, 86, 228, 0.78) 42%,
+    rgba(62, 86, 228, 0.04) 100%
+  );
 }
 .banner-copy {
   position: relative;
@@ -89,7 +94,7 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   overflow: hidden;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .banner-cta {
@@ -114,12 +119,12 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
   border-radius: 4px;
   background: #26345880;
   color: white;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.4;
 }
 @media (min-width: 420px) {
   .banner-swiper {
-    height: 116px;
+    height: 128px;
   }
   .banner-title {
     font-size: 20px;
@@ -128,7 +133,7 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
     font-size: 12px;
   }
   .banner-copy {
-    padding: 24px 20px;
+    padding: 18px 20px;
   }
 }
 </style>

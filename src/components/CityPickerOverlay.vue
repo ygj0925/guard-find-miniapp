@@ -359,7 +359,7 @@ function jump(initialLetter: string) {
   padding: 0;
   background: transparent;
   color: #121212;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 18px;
 }
 .city-picker-empty {

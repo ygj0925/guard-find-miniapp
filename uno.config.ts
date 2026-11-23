@@ -70,14 +70,8 @@ export default defineConfig({
   shortcuts: [
     {
       'center': 'flex justify-center items-center',
-      'app-page': 'box-border min-h-[var(--app-viewport-height)] bg-app-surface text-app-ink',
-      'app-tab-page': 'box-border min-h-[var(--app-viewport-height)] bg-app-surface text-app-ink pb-app-page-safe',
       'app-card': 'border-1rpx border-[rgba(255,255,255,0.88)] border-solid rounded-32rpx bg-[rgba(255,255,255,0.94)] shadow-[0_14rpx_34rpx_rgba(70,104,184,0.10)]',
       'app-glass-card': 'border-1rpx border-[rgba(255,255,255,0.88)] border-solid rounded-40rpx bg-[rgba(255,255,255,0.74)] shadow-[0_14rpx_34rpx_rgba(70,104,184,0.14)]',
-      'app-content': 'box-border mx-auto w-full max-w-860px px-32rpx',
-      'app-panel': 'box-border rounded-32rpx border-1rpx border-app-border border-solid bg-white',
-      'app-primary-button': 'box-border min-h-48px flex items-center justify-center rounded-16rpx bg-brand-blue px-24rpx text-28rpx text-white font-600',
-      'app-secondary-button': 'box-border min-h-48px flex items-center justify-center rounded-16rpx border-1rpx border-brand-blue border-solid bg-white px-24rpx text-28rpx text-brand-blue font-600',
       'app-state': 'flex flex-col items-center justify-center gap-24rpx px-32rpx py-96rpx text-center text-28rpx text-app-muted',
       'app-section-title': 'text-36rpx text-app-ink font-700 leading-snug',
       'app-brand-action': 'text-white bg-brand-blue',
@@ -176,9 +170,15 @@ export default defineConfig({
       'app-soft': 'var(--app-surface-soft)',
     },
     fontSize: {
-      /** 提供更小号的字体，用法如：text-2xs */
-      '2xs': ['20rpx', '28rpx'],
-      '3xs': ['18rpx', '26rpx'],
+      // Keep text readable on narrow screens and stable when the signing pad rotates.
+      '3xs': ['12px', '18px'],
+      '2xs': ['12px', '18px'],
+      'xs': ['12px', '18px'],
+      'sm': ['14px', '22px'],
+      'base': ['16px', '24px'],
+      'lg': ['18px', '26px'],
+      'xl': ['20px', '28px'],
+      '2xl': ['24px', '32px'],
     },
   },
   // windows 系统会报错：[plugin:unocss:transformers:pre] Cannot overwrite a zero-length range - use append Left or prependRight instead.

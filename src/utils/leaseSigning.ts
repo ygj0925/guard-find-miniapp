@@ -1,6 +1,24 @@
 import type { Handwriting, SigningProfile } from '@/api/leases'
 import { isSuccessResultCode } from '@/http/tools/enum'
 
+/** Fit strokes with one scale on both axes, so a taller writing area never distorts the saved signature. */
+export function fitHandwriting(value: Handwriting, width = 1000, height = 400): Handwriting {
+  const points = value.strokes.flat()
+  if (!points.length)
+    return { strokes: [] }
+  const minX = Math.min(...points.map(p => p.x))
+  const minY = Math.min(...points.map(p => p.y))
+  const spanX = Math.max(...points.map(p => p.x)) - minX
+  const spanY = Math.max(...points.map(p => p.y)) - minY
+  const scale = Math.min(1, (width - 40) / Math.max(1, spanX), (height - 40) / Math.max(1, spanY))
+  const offsetX = (width - spanX * scale) / 2
+  const offsetY = (height - spanY * scale) / 2
+  return { strokes: value.strokes.map(stroke => stroke.map(p => ({
+    x: Math.round((p.x - minX) * scale + offsetX),
+    y: Math.round((p.y - minY) * scale + offsetY),
+  }))) }
+}
+
 export function hasHandwriting(value: Handwriting) {
   const points = value.strokes.flat()
   if (points.length < 8 || points.length > 12000 || value.strokes.length > 120)

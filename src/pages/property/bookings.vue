@@ -85,7 +85,9 @@ onReachBottom(() => {
     void load(true)
 })
 
-function openDetail(item:Booking){uni.navigateTo({url:`/pages/property/booking-detail?id=${item.id}`})}
+function openDetail(item: Booking) {
+  uni.navigateTo({ url: `/pages/property/booking-detail?id=${item.id}` })
+}
 function localDate() {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -196,7 +198,7 @@ async function submit() {
       remark: remark.value,
     })
     uni.showToast({ title: '预约已提交，待管家确认', icon: 'none' })
-    uni.redirectTo({url:`/pages/property/booking-detail?id=${encodeURIComponent(String(createdId))}`})
+    uni.redirectTo({ url: `/pages/property/booking-detail?id=${encodeURIComponent(String(createdId))}` })
   }
   catch {
     submitError.value = '提交失败，填写的信息已保留，请重试。'
@@ -255,7 +257,7 @@ function returnToProperty() {
 
 <template>
   <view class="bookings-page app-page" :class="propertyId ? 'booking-form-page' : ''">
-    <WeChatPageHeader title="看房预约" subtitle="选择方便的时间，管家会及时联系你" />
+    <WeChatPageHeader :show-back="Boolean(propertyId)" title="看房预约" subtitle="选择方便的时间，管家会及时联系你" />
     <view class="app-content py-4">
       <template v-if="propertyId">
         <view v-if="propertyLoading" class="app-panel app-state gap-2 p-6">
@@ -291,7 +293,7 @@ function returnToProperty() {
               @tap="retryCover"
             >
               <view class="i-carbon-image h-6 w-6" />
-              <text class="text-10px">{{ coverError ? '图片失败 · 重试' : cover ? '图片加载中' : '暂无图片' }}</text>
+              <text class="text-xs">{{ coverError ? '图片失败 · 重试' : cover ? '图片加载中' : '暂无图片' }}</text>
             </button>
           </view>
           <view class="min-w-0 flex-1">
@@ -308,7 +310,7 @@ function returnToProperty() {
           <view class="i-carbon-calendar h-5 w-5 text-brand-blue" />
           <text class="app-section-title">看房时间</text>
         </view>
-        <view class="mt-3 app-panel overflow-hidden">
+        <view class="app-panel mt-3 overflow-hidden">
           <picker mode="date" :value="date || today" :start="today" :disabled="busy" @change="date = String($event.detail.value)">
             <view class="app-tap min-h-14 flex items-center gap-3 border-0 border-b border-app-border border-solid px-4">
               <text class="shrink-0 text-sm text-app-ink">看房日期</text>
@@ -329,7 +331,7 @@ function returnToProperty() {
           <view class="i-carbon-user h-5 w-5 text-brand-blue" />
           <text class="app-section-title">联系方式</text>
         </view>
-        <view class="mt-3 app-panel overflow-hidden">
+        <view class="app-panel mt-3 overflow-hidden">
           <view class="min-h-14 flex items-center gap-3 border-0 border-b border-app-border border-solid px-4">
             <text class="w-20 shrink-0 text-sm text-app-ink">联系人姓名</text>
             <input
@@ -361,7 +363,7 @@ function returnToProperty() {
           <text class="app-section-title">备注</text>
           <text class="text-sm text-app-muted">（选填）</text>
         </view>
-        <view class="mt-3 app-panel p-4">
+        <view class="app-panel mt-3 p-4">
           <textarea
             v-model="remark"
             :maxlength="500"
@@ -400,7 +402,7 @@ function returnToProperty() {
           <text class="text-24px text-app-ink font-bold">看房预约</text>
           <text v-if="!loading && !error && !loginRequired" class="text-xs text-app-muted">共 {{ total }} 条</text>
         </view>
-        <view class="grid grid-cols-2 app-panel gap-1 p-1">
+        <view class="app-panel grid grid-cols-2 gap-1 p-1">
           <button
             class="app-tap min-h-11 rounded-xl text-sm font-semibold"
             :class="role === 'guest' ? 'bg-app-soft text-brand-blue' : 'bg-white text-app-muted'"
@@ -420,8 +422,10 @@ function returnToProperty() {
         </view>
 
         <template v-if="!loginRequired">
-          <view v-for="item in items" :key="item.id" class="mt-3 app-panel p-4">
-          <button class="app-tap mb-3 text-brand-blue" @tap="openDetail(item)">预约详情与处理记录</button>
+          <view v-for="item in items" :key="item.id" class="app-panel mt-3 p-4">
+            <button class="app-tap mb-3 text-brand-blue" @tap="openDetail(item)">
+              预约详情与处理记录
+            </button>
             <view class="flex items-start justify-between gap-3">
               <text class="min-w-0 flex-1 break-words text-base text-app-ink font-semibold leading-6">{{ item.propertyTitle || '房源已删除' }}</text>
               <text class="shrink-0 rounded-md bg-app-soft px-2 py-1 text-xs" :class="statusClasses[item.status] || 'text-app-muted'">{{ labels[item.status] || '状态未知' }}</text>
@@ -462,7 +466,7 @@ function returnToProperty() {
           <view class="i-carbon-locked h-9 w-9 text-app-muted" />
           <text class="text-base text-app-ink font-semibold">登录后查看预约</text>
           <text class="text-sm text-app-muted">预约与联系方式仅对登录用户开放</text>
-          <button class="mt-2 app-primary-button max-w-60 w-full" @tap="load()">
+          <button class="app-primary-button mt-2 max-w-60 w-full" @tap="load()">
             去登录
           </button>
         </view>
@@ -474,7 +478,7 @@ function returnToProperty() {
           <view class="i-carbon-warning-alt h-8 w-8 text-app-warning" />
           <text class="text-base text-app-ink font-semibold">预约加载失败</text>
           <text class="text-center text-sm text-app-muted leading-6">{{ error }}</text>
-          <button class="mt-2 app-secondary-button max-w-60 w-full" @tap="retryLoad">
+          <button class="app-secondary-button mt-2 max-w-60 w-full" @tap="retryLoad">
             重新加载
           </button>
         </view>
@@ -482,7 +486,7 @@ function returnToProperty() {
           <view class="i-carbon-calendar h-10 w-10 text-app-muted" />
           <text class="text-base text-app-ink font-semibold">{{ role === 'guest' ? '还没有看房预约' : '暂未收到预约' }}</text>
           <text class="text-center text-sm text-app-muted leading-6">{{ role === 'guest' ? '在房源详情中选择预约看房，记录会显示在这里。' : '收到新的看房申请后，可在这里确认或拒绝。' }}</text>
-          <button class="mt-2 app-secondary-button max-w-60 w-full" @tap="load()">
+          <button class="app-secondary-button mt-2 max-w-60 w-full" @tap="load()">
             刷新预约
           </button>
         </view>

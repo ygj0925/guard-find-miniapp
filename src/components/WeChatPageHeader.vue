@@ -1,36 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-
-declare const wx: {
-  getMenuButtonBoundingClientRect: () => { width: number, height: number, top: number, right: number }
-}
+import { usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
 
 withDefaults(defineProps<{
   title: string
   subtitle?: string
   showBack?: boolean
-  transparent?: boolean
-}>(), {
-  subtitle: '',
-  showBack: true,
-  transparent: false,
-})
+}>(), { subtitle: '', showBack: true })
 
-const capsuleSpace = ref(94)
-
-onMounted(() => {
-  // #ifdef MP-WEIXIN
-  if (typeof wx !== 'undefined') {
-    const menu = wx.getMenuButtonBoundingClientRect()
-    if (menu.width > 0)
-      capsuleSpace.value = menu.width + 24
-  }
-  // #endif
-})
+const { headerStyle } = usePageHeaderLayout()
 
 function goBack() {
-  const pages = getCurrentPages()
-  if (pages.length > 1) {
+  if (getCurrentPages().length > 1) {
     uni.navigateBack()
     return
   }
@@ -39,98 +19,79 @@ function goBack() {
 </script>
 
 <template>
-  <view class="wechat-header-shell">
-    <view class="wechat-header" :class="{ 'wechat-header-transparent': transparent }">
-      <view class="wechat-header-safe" />
-      <view class="wechat-header-row" :style="{ '--wechat-capsule-space': `${capsuleSpace}px` }">
+  <view class="wechat-header-shell" :style="headerStyle">
+    <view class="wechat-header-spacer" />
+    <view class="wechat-header">
+      <view class="wechat-header-row">
         <button v-if="showBack" class="wechat-header-back app-tap" aria-label="返回" @tap="goBack">
           <view class="i-carbon-arrow-left text-5" aria-hidden="true" />
         </button>
-        <view class="wechat-header-copy" :class="{ 'wechat-header-copy-offset': showBack }">
-          <text class="wechat-header-title">{{ title }}</text>
-          <text v-if="subtitle" class="wechat-header-subtitle">{{ subtitle }}</text>
-        </view>
-        <view class="wechat-header-capsule-space" aria-hidden="true" />
+        <text class="wechat-header-title">{{ title }}</text>
       </view>
     </view>
+    <text v-if="subtitle" class="wechat-header-subtitle app-content">{{ subtitle }}</text>
   </view>
 </template>
 
 <style scoped>
 .wechat-header-shell {
-  height: calc(env(safe-area-inset-top) + 52px);
-  min-height: 76px;
+  --page-header-height: calc(var(--page-status-bar-height) + var(--page-nav-height));
+}
+.wechat-header-spacer {
+  height: var(--page-header-height);
 }
 .wechat-header {
   position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
+  inset: 0 0 auto;
   z-index: 1000;
   box-sizing: border-box;
-  background: rgba(248, 250, 255, 0.98);
-  box-shadow: 0 1px 0 rgba(222, 230, 245, 0.9);
-}
-.wechat-header-transparent {
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.wechat-header-safe {
-  height: env(safe-area-inset-top);
-  min-height: 24px;
+  padding-top: var(--page-status-bar-height);
+  height: var(--page-header-height);
+  background: var(--app-header-surface);
+  border-bottom: 1px solid var(--app-border);
 }
 .wechat-header-row {
   display: flex;
   align-items: center;
-  min-height: 50px;
-  padding: 0 16px;
+  gap: 4px;
   box-sizing: border-box;
+  max-width: 860px;
+  height: var(--page-nav-height);
+  margin: 0 auto;
+  padding: 0 16px;
+  /* #ifdef MP-WEIXIN */
+  padding-right: var(--page-capsule-space);
+  /* #endif */
 }
 .wechat-header-back {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
-  margin: 0 4px 0 -8px;
+  margin-left: -8px;
   padding: 0;
-  border-radius: 22px;
-  border: 1px solid #e4ebf7;
-  background: #fff;
-  color: #1f315e;
-}
-.wechat-header-copy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-}
-.wechat-header-copy-offset {
-  margin-left: 2px;
+  border: 0;
+  border-radius: var(--app-button-radius);
+  background: transparent;
+  color: var(--app-ink);
 }
 .wechat-header-title {
+  min-width: 0;
   overflow: hidden;
-  color: #142653;
+  color: var(--app-ink);
   font-size: 18px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 26px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .wechat-header-subtitle {
-  overflow: hidden;
-  color: #627291;
-  font-size: 12px;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wechat-header-capsule-space {
-  width: var(--wechat-capsule-space, 94px);
-  min-width: var(--wechat-capsule-space, 94px);
-  height: 44px;
+  display: block;
+  padding-top: 12px;
+  color: var(--app-ink-soft);
+  font-size: 13px;
+  line-height: 22px;
 }
 </style>

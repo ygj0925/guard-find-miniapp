@@ -59,7 +59,7 @@ const parties = [{ role: 'LANDLORD', key: 'landlord', label: '出租方（甲方
 .contract-kicker {
   display: block;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: #66748a;
 }
@@ -79,7 +79,7 @@ const parties = [{ role: 'LANDLORD', key: 'landlord', label: '出租方（甲方
 }
 .contract-facts {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 90px minmax(0, 1fr);
   gap: 12px 8px;
   font-size: 13px;
   line-height: 1.8;

@@ -32,10 +32,10 @@ const state = reactive<ChatState>({
   sending: false,
 })
 const { messages, draft, sending } = toRefs(state)
-const contextProperty=ref<{id:string,title:string}|null>(null)
+const contextProperty = ref<{ id: string, title: string } | null>(null)
 const contextLease = ref<{ id: string, title: string } | null>(null)
 let leaseId = ''
-let contextGeneration=0
+let contextGeneration = 0
 const route = { convId: '', peerId: '', support: false }
 const tokenStore = useTokenStore()
 const sync = createChatSync(state, route, {
@@ -81,24 +81,43 @@ onShow(() => {
   // Refresh expiry while still hidden, then initialize exactly once for this show.
   tokenStore.updateNowTime()
   sync.show()
-  const current=++contextGeneration
-  const token=tokenStore.validToken
+  const current = ++contextGeneration
+  const token = tokenStore.validToken
   if (route.support && token && leaseId) {
-    void fetchLease(leaseId).then(result => {
-      if (current !== contextGeneration || token !== tokenStore.validToken) return
+    void fetchLease(leaseId).then((result) => {
+      if (current !== contextGeneration || token !== tokenStore.validToken)
+        return
       contextLease.value = { id: result.id, title: result.title }
       contextProperty.value = { id: result.propertyId, title: result.propertyTitle }
-      if (!state.draft) state.draft = `咨询合同 ${result.id}（${result.propertyTitle}）：`
+      if (!state.draft)
+        state.draft = `咨询合同 ${result.id}（${result.propertyTitle}）：`
     }).catch(() => {})
   }
-  else if(route.support && token)void fetchSupportContext().then(result=>{if(current===contextGeneration&&token===tokenStore.validToken)contextProperty.value=result.property?.[0]||null}).catch(()=>{})
+  else if (route.support && token) {
+    void fetchSupportContext().then((result) => {
+      if (current === contextGeneration && token === tokenStore.validToken)
+        contextProperty.value = result.property?.[0] || null
+    }).catch(() => {})
+  }
 })
-onHide(()=>{contextGeneration++;sync.hide()})
-onUnload(()=>{contextGeneration++;sync.unload()})
+onHide(() => {
+  contextGeneration++
+  sync.hide()
+})
+onUnload(() => {
+  contextGeneration++
+  sync.unload()
+})
 const onSend = () => sync.send()
 
-function openContext(){if(contextProperty.value)uni.navigateTo({url:`/pages/property/detail?id=${contextProperty.value.id}`})}
-function openContract() { if (contextLease.value) uni.navigateTo({ url: `/pages/property/lease-detail?id=${contextLease.value.id}` }) }
+function openContext() {
+  if (contextProperty.value)
+    uni.navigateTo({ url: `/pages/property/detail?id=${contextProperty.value.id}` })
+}
+function openContract() {
+  if (contextLease.value)
+    uni.navigateTo({ url: `/pages/property/lease-detail?id=${contextLease.value.id}` })
+}
 function fromPeer(item: ImMessage) {
   return String(item.senderId) !== state.myUserId
 }
@@ -110,8 +129,16 @@ function formatTime(value?: string) {
 
 <template>
   <view class="min-h-full bg-#F7F8FA pb-24">
-    <view v-if="contextLease" class="app-panel mb-4 p-4"><text class="text-sm text-app-muted">正在咨询的合同</text><button class="app-tap mt-2 text-brand-blue" @tap="openContract">{{ contextLease.title }} · {{ contextLease.id }}</button></view>
-    <view v-if="contextProperty" class="app-panel mb-4 p-4"><text class="text-sm text-app-muted">最近咨询房源</text><button class="app-tap mt-2 text-brand-blue" @tap="openContext">{{ contextProperty.title }}</button></view>
+    <view v-if="contextLease" class="app-panel mb-4 p-4">
+      <text class="text-sm text-app-muted">正在咨询的合同</text><button class="app-tap mt-2 text-brand-blue" @tap="openContract">
+        {{ contextLease.title }} · {{ contextLease.id }}
+      </button>
+    </view>
+    <view v-if="contextProperty" class="app-panel mb-4 p-4">
+      <text class="text-sm text-app-muted">最近咨询房源</text><button class="app-tap mt-2 text-brand-blue" @tap="openContext">
+        {{ contextProperty.title }}
+      </button>
+    </view>
     <view v-if="messages.length" class="px-3 pt-3">
       <view
         v-for="item in messages"
@@ -135,7 +162,7 @@ function formatTime(value?: string) {
           </text>
           <text
             v-if="formatTime(item.createTime)"
-            class="mt-1 block text-right text-10px"
+            class="mt-1 block text-right text-xs"
             :class="fromPeer(item) ? 'text-#C0C4CC' : 'text-white/70'"
           >
             {{ formatTime(item.createTime) }}

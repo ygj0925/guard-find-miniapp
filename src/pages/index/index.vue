@@ -2,7 +2,8 @@
 import type { Property } from '@/api/property'
 import type { HomeBanner, PropertyHome } from '@/api/propertyHome'
 import { onLoad, onPageScroll, onPullDownRefresh, onReachBottom, onShareAppMessage, onShareTimeline, onShow, onUnload } from '@dcloudio/uni-app'
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
 import { fetchProperties, fetchRegionTree, PROPERTY_TYPE_LABEL } from '@/api/property'
 import { fetchPropertyHome } from '@/api/propertyHome'
 import PropertyCard from '@/components/PropertyCard.vue'
@@ -18,30 +19,44 @@ import { regionCityNames } from '@/utils/regions'
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '上海泊之湾公寓', backgroundColor: '#F5F7FF', enablePullDownRefresh: true } })
 const PAGE_SIZE = 10
 const headerScrolled = ref(false)
-const headerStyle = ref<Record<string, string>>({})
+const { headerStyle, updateHeaderLayout } = usePageHeaderLayout()
+const filterSticky = ref(false)
+const filterHeight = ref(112)
+let filterDocumentTop = Number.POSITIVE_INFINITY
+let headerHeight = 48
+let currentScrollTop = 0
+let disposed = false
 
-function updateHeaderLayout() {
-  // #ifdef MP-WEIXIN
-  if (typeof uni.getWindowInfo !== 'function')
-    return
-  const { statusBarHeight = 0, windowWidth } = uni.getWindowInfo()
-  headerStyle.value = { '--home-status-bar-height': `${statusBarHeight}px` }
-  if (typeof uni.getMenuButtonBoundingClientRect !== 'function')
-    return
-  const menu = uni.getMenuButtonBoundingClientRect()
-  if (menu.height > 0 && menu.width > 0) {
-    // 标题行与微信胶囊对齐，固定头部、占位和筛选栏共用同一高度。
-    headerStyle.value['--home-nav-height'] = `${Math.max(44, menu.height + Math.max(0, menu.top - statusBarHeight) * 2)}px`
-    headerStyle.value['--home-capsule-space'] = `${windowWidth - menu.left + 12}px`
-  }
-  // #endif
+function updateStickyState() {
+  filterSticky.value = currentScrollTop >= filterDocumentTop - headerHeight
 }
-
+async function measureFilterPosition() {
+  await nextTick()
+  if (disposed || typeof uni.createSelectorQuery !== 'function')
+    return
+  const query = uni.createSelectorQuery()
+  query.select('.filter-slot').boundingClientRect()
+  query.select('.home-header-slot').boundingClientRect()
+  query.select('.filter-area').boundingClientRect()
+  query.exec((rects: UniApp.NodeInfo[]) => {
+    if (disposed || !rects?.[0] || !rects[1])
+      return
+    filterDocumentTop = (rects[0].top || 0) + currentScrollTop
+    headerHeight = rects[1].height || 48
+    filterHeight.value = rects[2]?.height || 112
+    updateStickyState()
+  })
+}
 onPageScroll(({ scrollTop }) => {
-  const scrolled = scrollTop > 8
-  if (headerScrolled.value !== scrolled)
-    headerScrolled.value = scrolled
+  currentScrollTop = Math.max(0, scrollTop)
+  headerScrolled.value = scrollTop > 8
+  updateStickyState()
 })
+onMounted(() => {
+  void measureFilterPosition()
+  uni.onWindowResize?.(measureFilterPosition)
+})
+onBeforeUnmount(() => uni.offWindowResize?.(measureFilterPosition))
 const draft = reactive(defaultPropertyFilters())
 const applied = ref(buildPropertyFilters(draft))
 const filterOpen = ref(false)
@@ -59,12 +74,12 @@ const cityPickerOpen = ref(false)
 const cityHistory = ref<string[]>([])
 const locationLoading = ref(false)
 let locationRequest = 0
-const cityLabel = computed(() => applied.value.city ? `${applied.value.city.replace(/市$/, '')} · 全市` : '不限城市')
+const cityLabel = computed(() => applied.value.city ? applied.value.city.replace(/市$/, '') : '不限城市')
 type HomeTypeKey = 'whole' | 'room' | 'short' | 'apartment'
 const TYPE_TABS: { key: HomeTypeKey, label: string }[] = [
   { key: 'whole', label: '整套' },
   { key: 'room', label: '单间' },
-  { key: 'short', label: '民宿' },
+  { key: 'short', label: '民宿短租' },
   { key: 'apartment', label: '公寓' },
 ]
 const PRICE_TABS = [{ key: 'all' as const, label: '全部租售' }, { key: 'rent' as const, label: '出租' }, { key: 'sale' as const, label: '出售' }]
@@ -153,7 +168,6 @@ function chooseCity(city: string) {
 
 let generation = 0
 let homeVersion = 0
-let disposed = false
 let firstShow = true
 onUnload(() => {
   disposed = true
@@ -205,6 +219,10 @@ async function loadHome() {
   catch {
     if (current === homeVersion)
       homeError.value = true
+  }
+  finally {
+    if (!disposed && current === homeVersion)
+      void measureFilterPosition()
   }
 }
 async function loadCities() {
@@ -277,7 +295,13 @@ function clearFilters() {
   applyFilters()
 }
 function scrollToProperties() {
-  uni.pageScrollTo({ selector: '#property-results', duration: 300 })
+  if (Number.isFinite(filterDocumentTop))
+    uni.pageScrollTo({ scrollTop: Math.max(0, filterDocumentTop - headerHeight), duration: 300 })
+}
+function toggleFilter() {
+  filterOpen.value = !filterOpen.value
+  if (filterOpen.value)
+    scrollToProperties()
 }
 function openChat() {
   if (!useTokenStore().updateNowTime().hasLogin) {
@@ -375,7 +399,7 @@ onReachBottom(() => {
 </script>
 
 <template>
-  <view class="home-page app-tab-page" :style="headerStyle">
+  <view class="home-page app-tab-page" :style="[headerStyle, { '--filter-bar-height': `${filterHeight}px` }]">
     <view class="home-header-slot">
       <view class="home-sticky-header" :class="{ 'is-scrolled': headerScrolled }">
         <view class="home-header-content">
@@ -389,12 +413,12 @@ onReachBottom(() => {
         <view class="i-carbon-search shrink-0 text-7 text-#6454ff" aria-hidden="true" />
         <input v-model="draft.keyword" class="search-input min-w-0 flex-1" placeholder="搜索小区、地铁、商圈或地址" aria-label="房源关键词" :maxlength="64" confirm-type="search" @confirm="applyFilters">
         <button class="search-button app-tap" :loading="loading" aria-label="搜索房源" @tap="applyFilters">
-          <view class="i-carbon-search text-5" aria-hidden="true" /><text class="search-button-label">搜索</text>
+          <text class="search-button-label">搜索</text>
         </button>
       </view>
       <view class="secondary-home-content">
         <text class="secondary-title">更多服务</text>
-        <HomeShortcuts @select="shortcut" />
+        <HomeShortcuts @select="shortcut" @layout="measureFilterPosition" />
         <HomeBanners :banners="home.banners" @select="bannerTarget" />
         <view v-if="homeError" class="home-error">
           <text>运营信息加载失败，不影响浏览房源</text><button class="retry-button app-tap" @tap="loadHome">
@@ -402,23 +426,23 @@ onReachBottom(() => {
           </button>
         </view>
       </view>
-      <view id="property-results" class="type-tabs">
-        <button v-for="tab in TYPE_TABS" :key="tab.key" class="type-tab app-tap" :class="isTypeActive(tab.key) ? 'type-active' : ''" :aria-pressed="isTypeActive(tab.key)" @tap="selectType(tab.key)">
-          {{ tab.label }}
-        </button>
-      </view>
-      <view class="filter-slot" :class="{ 'is-sticky': headerScrolled }">
-        <view class="filter-area" :class="{ 'is-sticky': headerScrolled }">
+      <view id="property-results" class="filter-slot" :class="{ 'is-sticky': filterSticky }" :style="filterSticky ? { height: `${filterHeight}px` } : {}">
+        <view class="filter-area" :class="{ 'is-sticky': filterSticky }">
+          <view class="type-tabs">
+            <button v-for="tab in TYPE_TABS" :key="tab.key" class="type-tab app-tap" :class="isTypeActive(tab.key) ? 'type-active' : ''" :aria-pressed="isTypeActive(tab.key)" @tap="selectType(tab.key)">
+              {{ tab.label }}
+            </button>
+          </view>
           <view class="filter-row">
-            <button class="filter-compat" aria-hidden="true" @tap="filterOpen = !filterOpen">
-              城市 · 价格区间
+            <button class="filter-button app-tap" :aria-expanded="cityPickerOpen" aria-label="选择城市" @tap="openCityPicker">
+              <text class="filter-city-label">{{ cityLabel }}</text><view class="i-carbon-chevron-down ml-auto shrink-0 text-3" aria-hidden="true" />
             </button>
-            <button class="filter-button app-tap" :aria-expanded="filterOpen" aria-label="选择城市" @tap="openCityPicker">
-              <view class="i-carbon-location text-5" aria-hidden="true" /><text class="filter-city-label">{{ cityLabel }}</text><view :class="filterOpen ? 'i-carbon-chevron-up' : 'i-carbon-chevron-down'" class="filter-toggle-icon ml-auto shrink-0 text-4" aria-label="展开筛选" @tap.stop="filterOpen = !filterOpen" />
+            <button class="filter-button app-tap" :class="filterOpen ? 'filter-button-active' : ''" :aria-expanded="filterOpen" aria-label="筛选价格和租赁方式" @tap="toggleFilter">
+              <view class="i-carbon-filter shrink-0 text-4" aria-hidden="true" /><text>筛选</text>
             </button>
-            <picker class="sort-picker min-w-0 flex-1" :range="SORT_TABS" range-key="label" :value="sortIndex" @change="selectSort">
+            <picker class="sort-picker min-w-0" :range="SORT_TABS" range-key="label" :value="sortIndex" @change="selectSort">
               <view class="filter-button" role="button" aria-label="选择房源排序">
-                <view class="i-carbon-grid text-5" aria-hidden="true" /><text class="truncate">{{ SORT_TABS[sortIndex].label }}</text><view class="i-carbon-chevron-down ml-auto shrink-0 text-4" />
+                <text class="truncate">{{ SORT_TABS[sortIndex].label }}</text><view class="i-carbon-chevron-down ml-auto shrink-0 text-3" />
               </view>
             </picker>
           </view>
@@ -499,9 +523,6 @@ onReachBottom(() => {
         <text v-else-if="loadingMore" class="block py-5 text-center text-xs text-app-muted">正在加载更多…</text>
         <text v-else-if="items.length && items.length >= total" class="block py-5 text-center text-xs text-app-muted">已展示全部房源</text>
       </template>
-      <button class="home-map-fab app-tap" aria-label="地图找房" @tap="shortcut('map')">
-        <view class="i-carbon-location text-6" aria-hidden="true" /><text>地图找房</text>
-      </button>
     </view>
     <CityPickerOverlay
       :open="cityPickerOpen"
@@ -518,13 +539,11 @@ onReachBottom(() => {
 
 <style scoped>
 .home-page {
-  --home-status-bar-height: var(--status-bar-height, env(safe-area-inset-top, 0px));
-  --home-nav-height: 48px;
-  --home-capsule-space: 104px;
-  --home-header-height: calc(var(--home-status-bar-height) + var(--home-nav-height));
+  --page-header-height: calc(var(--page-status-bar-height) + var(--page-nav-height));
   position: relative;
   box-sizing: border-box;
   overflow-x: hidden;
+  padding-bottom: 0;
   min-height: calc(100vh + env(safe-area-inset-bottom));
   min-height: calc(var(--app-viewport-height, 100vh) + env(safe-area-inset-bottom));
   color: var(--app-ink);
@@ -535,10 +554,10 @@ onReachBottom(() => {
   z-index: 1;
   max-width: 720px;
   margin: 0 auto;
-  padding: 0 16px calc(126px + env(safe-area-inset-bottom));
+  padding: 0 16px calc(var(--app-page-bottom-safe) + 24px);
 }
 .home-header-slot {
-  height: var(--home-header-height);
+  height: var(--page-header-height);
 }
 .home-sticky-header {
   position: fixed;
@@ -547,8 +566,8 @@ onReachBottom(() => {
   left: 0;
   box-sizing: border-box;
   z-index: 1000;
-  height: var(--home-header-height);
-  padding-top: var(--home-status-bar-height);
+  height: var(--page-header-height);
+  padding-top: var(--page-status-bar-height);
   background: transparent;
   transition:
     background-color 180ms ease,
@@ -562,12 +581,12 @@ onReachBottom(() => {
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  height: var(--home-nav-height);
+  height: var(--page-nav-height);
   max-width: 720px;
   margin: 0 auto;
   padding: 0 16px;
   /* #ifdef MP-WEIXIN */
-  padding-right: var(--home-capsule-space);
+  padding-right: var(--page-capsule-space);
   /* #endif */
 }
 .brand-name {
@@ -593,13 +612,13 @@ onReachBottom(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
+  height: 52px;
   margin-top: 16px;
   padding: 0 15px;
   border: 1px solid #edf1f8;
-  border-radius: 28px;
+  border-radius: 16px;
   background: #fff;
-  box-shadow: 0 8px 20px rgba(61, 90, 163, 0.1);
+  box-shadow: 0 2px 8px rgba(61, 90, 163, 0.04);
 }
 .search-input {
   height: 52px;
@@ -617,11 +636,8 @@ onReachBottom(() => {
   color: var(--app-brand-blue);
 }
 .search-button-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
+  font-size: 14px;
+  font-weight: 600;
 }
 .home-error {
   display: flex;
@@ -630,7 +646,7 @@ onReachBottom(() => {
   gap: 8px;
   margin-top: 8px;
   color: var(--app-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .retry-button {
   min-height: 44px;
@@ -642,22 +658,22 @@ onReachBottom(() => {
 .type-tabs {
   display: flex;
   gap: 6px;
-  margin-top: 24px;
-  scroll-margin-top: 12px;
+  margin: 0;
 }
 .type-tab {
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 48px;
+  min-height: 44px;
   padding: 0 4px;
   border: 0;
-  border-radius: 24px;
+  border-radius: 12px;
   background: transparent;
-  color: #6d7c98;
-  font-size: 15px;
+  color: var(--app-muted);
+  font-size: 14px;
   font-weight: 600;
-  line-height: 48px;
+  line-height: 44px;
+  white-space: nowrap;
 }
 .type-active {
   background: #e0e7ff;
@@ -665,25 +681,26 @@ onReachBottom(() => {
   box-shadow: inset 0 -3px 0 var(--app-brand-blue);
 }
 .filter-row {
-  display: flex;
-  gap: 10px;
-  margin: 14px 0 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+  gap: 8px;
+  margin: 8px 0 0;
 }
 .filter-slot {
   position: relative;
   z-index: 20;
-}
-.filter-slot.is-sticky {
-  /* 固定层脱离文档流时保留原筛选行高度，避免滚动位置跳动。 */
-  height: 78px;
+  margin: 16px 0;
 }
 .filter-area {
   position: relative;
   z-index: 20;
+  box-sizing: border-box;
+  border-bottom: 1px solid transparent;
+  padding: 8px 0;
 }
 .filter-area.is-sticky {
   position: fixed;
-  top: var(--home-header-height);
+  top: var(--page-header-height);
   right: 0;
   left: 0;
   box-sizing: border-box;
@@ -694,12 +711,12 @@ onReachBottom(() => {
   background: rgba(248, 250, 255, 0.98);
   box-shadow: 0 8px 18px rgba(54, 79, 144, 0.08);
 }
-.filter-area.is-sticky .filter-row {
-  margin-top: 0;
-  margin-bottom: 0;
+.sort-picker {
+  flex: 1.15;
 }
-.filter-compat {
-  display: none;
+.filter-button.filter-button-active {
+  color: var(--app-brand-blue);
+  border-color: var(--app-brand-blue);
 }
 .filter-button {
   display: flex;
@@ -709,15 +726,14 @@ onReachBottom(() => {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
-  height: 48px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 8px;
   border: 1px solid #e6ecf7;
-  border-radius: 24px;
+  border-radius: 12px;
   background: #fff;
-  color: #223967;
-  font-size: 14px;
+  color: var(--app-ink);
+  font-size: 13px;
   line-height: 1.4;
-  box-shadow: 0 4px 12px rgba(61, 90, 163, 0.06);
 }
 .filter-city-label {
   overflow: hidden;
@@ -730,11 +746,21 @@ onReachBottom(() => {
   right: 0;
   left: 0;
   z-index: 30;
-  max-height: min(64vh, 480px);
+  max-height: min(
+    480px,
+    calc(
+      var(--app-viewport-height, 100vh) - var(--page-header-height) - var(--filter-bar-height, 113px) -
+        var(--app-page-bottom-safe) - 16px
+    )
+  );
   margin: 0;
   overflow-y: auto;
   border: 1px solid var(--app-border);
   box-shadow: 0 16px 32px rgba(47, 78, 153, 0.14);
+}
+.is-sticky .filter-panel {
+  right: 16px;
+  left: 16px;
 }
 .panel-picker {
   display: flex;
@@ -800,7 +826,7 @@ onReachBottom(() => {
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--app-border);
-  border-radius: 24px;
+  border-radius: var(--app-card-radius);
   background: #fff;
 }
 .skeleton-image {
@@ -814,26 +840,8 @@ onReachBottom(() => {
   border-radius: 5px;
   background: #e8eefb;
 }
-.home-map-fab {
-  position: fixed;
-  right: 20px;
-  bottom: calc(var(--app-tabbar-height, 54px) + env(safe-area-inset-bottom) + 16px);
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 54px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 30px;
-  background: #5366f6;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-  box-shadow: 0 8px 18px rgba(83, 102, 246, 0.24);
-}
 .secondary-home-content {
-  margin-top: 20px;
+  margin-top: 16px;
   padding-top: 0;
 }
 .secondary-title {

@@ -82,7 +82,7 @@ onMounted(() => {
 // #endif
 
 const activeColor = '#5366F6'
-const inactiveColor = '#7F8BA2'
+const inactiveColor = '#62718A'
 
 function getColorByIndex(index: number) {
   return tabbarStore.curIdx === index ? activeColor : inactiveColor
@@ -100,7 +100,7 @@ onMounted(syncTabbarVisibility)
 <template>
   <view v-if="customTabbarEnable && shouldShowTabbar">
     <view class="app-custom-tabbar fixed inset-x-0 bottom-0 z-1000 box-border border-t-1rpx border-app-border border-t-solid bg-white" @touchmove.stop.prevent>
-      <view class="mx-auto h-54px max-w-860px flex items-center">
+      <view class="mx-auto h-60px max-w-860px flex items-center">
         <button
           v-for="(item, index) in tabbarList"
           :key="index"
@@ -127,9 +127,9 @@ onMounted(syncTabbarVisibility)
 <style scoped>
 .app-custom-tabbar {
   border-top-color: #e4ebf7;
-  border-radius: 24px 24px 0 0;
-  box-shadow: 0 -8px 22px rgba(47, 78, 153, 0.1);
-  padding-top: 6px;
+  border-radius: 0;
+  box-shadow: 0 -2px 10px rgba(47, 78, 153, 0.04);
+  padding-top: 0;
   background: rgba(255, 255, 255, 0.98) !important;
 }
 </style>

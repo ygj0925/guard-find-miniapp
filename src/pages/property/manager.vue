@@ -96,26 +96,25 @@ function viewProperties() {
   <view class="app-tab-page">
     <WeChatPageHeader title="房源管理" subtitle="发布、维护与处理看房预约" />
     <view class="app-content py-6">
-      <text class="block text-26px text-app-ink font-bold">房源管理</text>
       <text class="mt-2 block text-sm text-app-muted leading-6">公寓管家统一维护，房源信息安心可靠</text>
 
-      <view v-if="identity === 'checking'" class="mt-6 app-panel app-state gap-3 px-5 py-12">
+      <view v-if="identity === 'checking'" class="app-panel mt-6 app-state gap-3 px-5 py-12">
         <view class="i-carbon-circle-dash h-8 w-8 animate-spin text-brand-blue" />
         <text class="text-sm text-app-muted">正在核验管理身份</text>
       </view>
-      <view v-else-if="identity === 'guest'" class="mt-6 app-panel app-state gap-3 px-5 py-10">
+      <view v-else-if="identity === 'guest'" class="app-panel mt-6 app-state gap-3 px-5 py-10">
         <view class="i-carbon-locked h-10 w-10 text-brand-blue" />
         <text class="text-lg text-app-ink font-semibold">登录后使用房源服务</text>
         <text class="text-center text-sm text-app-muted leading-6">管家登录后可维护房源与看房预约</text>
-        <button class="mt-3 app-primary-button w-full" @tap="toLoginPage()">
+        <button class="app-primary-button mt-3 w-full" @tap="toLoginPage()">
           去登录
         </button>
       </view>
-      <view v-else-if="identity === 'error'" class="mt-6 app-panel app-state gap-3 px-5 py-10">
+      <view v-else-if="identity === 'error'" class="app-panel mt-6 app-state gap-3 px-5 py-10">
         <view class="i-carbon-warning-alt h-9 w-9 text-app-warning" />
         <text class="text-lg text-app-ink font-semibold">管理身份核验失败</text>
         <text class="text-center text-sm text-app-muted leading-6">暂时无法确认身份，请重试。核验前不开放房源维护。</text>
-        <button class="mt-3 app-secondary-button w-full" @tap="checkIdentity">
+        <button class="app-secondary-button mt-3 w-full" @tap="checkIdentity">
           重新核验
         </button>
       </view>
@@ -127,7 +126,7 @@ function viewProperties() {
         <button
           v-for="entry in entries"
           :key="entry.url"
-          class="manager-entry app-tap mb-3 app-panel w-full flex items-center gap-3 p-4 text-left"
+          class="manager-entry app-tap app-panel mb-3 w-full flex items-center gap-3 p-4 text-left"
           :aria-label="entry.title"
           @tap="openManagerEntry(entry.url)"
         >
@@ -141,7 +140,7 @@ function viewProperties() {
           <view class="i-carbon-chevron-right h-5 w-5 shrink-0 text-app-muted" />
         </button>
       </view>
-      <view v-else class="mt-6 app-panel app-state gap-3 px-5 py-10">
+      <view v-else class="app-panel mt-6 app-state gap-3 px-5 py-10">
         <view class="i-carbon-home h-10 w-10 text-brand-blue" />
         <text class="text-center text-lg text-app-ink font-semibold leading-7">房源由公寓管家统一维护</text>
         <text class="text-center text-sm text-app-muted leading-6">想找房、了解房源或预约看房？欢迎在线咨询管家。</text>

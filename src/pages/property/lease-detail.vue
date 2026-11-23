@@ -22,6 +22,7 @@ const error = ref('')
 const reason = ref('')
 const requestedEndDate = ref('')
 const action = ref<LeaseAction | ''>('')
+const contractExpanded = ref(false)
 let visible = false
 const pageVisible = ref(false)
 let generation = 0
@@ -39,6 +40,7 @@ const canRenew = computed(() => {
 const canMoveOut = computed(() => Boolean(data.value?.isTenant && ['SIGNED', 'EXPIRED'].includes(data.value.status) && data.value.moveOutStatus !== 'PENDING' && !['PENDING', 'APPROVED'].includes(data.value.renewalStatus)))
 const signedByMe = computed(() => data.value?.isTenant ? data.value?.tenantSignedAt : data.value?.landlordSignedAt)
 function resetInputs() {
+  contractExpanded.value = false
   reason.value = ''
   requestedEndDate.value = ''
   action.value = ''
@@ -227,7 +229,7 @@ watch(() => tokenStore.validToken, () => {
     <WeChatPageHeader title="合同与租期" subtitle="审阅合同、签署与续租进度" />
     <view class="app-content py-6">
       <view v-if="!authenticated" class="app-panel p-5">
-        <text class="block">登录后查看本人合同</text><button class="mt-4 app-primary-button" @tap="toLoginPage">
+        <text class="block">登录后查看本人合同</text><button class="app-primary-button mt-4" @tap="toLoginPage">
           去登录
         </button>
       </view>
@@ -238,7 +240,7 @@ watch(() => tokenStore.validToken, () => {
         正在加载合同…
       </view>
       <view v-else-if="failed" class="app-panel p-5">
-        <text>合同加载失败或当前账号无权访问。</text><button class="mt-4 app-secondary-button" @tap="load">
+        <text>合同加载失败或当前账号无权访问。</text><button class="app-secondary-button mt-4" @tap="load">
           重新加载
         </button>
       </view>
@@ -257,7 +259,7 @@ watch(() => tokenStore.validToken, () => {
           <text class="mt-3 block">月租 ¥{{ data.monthlyRent }} · 押金 ¥{{ data.deposit }}</text>
           <text v-if="['SIGNED', 'EXPIRED'].includes(data.status)" class="mt-3 block text-brand-blue">{{ data.daysRemaining > 0 ? `距租期结束 ${data.daysRemaining} 天` : data.daysRemaining === 0 ? '今天租期结束' : '本合同租期已结束' }}</text>
         </view>
-        <view class="mt-4 app-panel p-5">
+        <view class="app-panel mt-4 p-5">
           <text class="block font-bold">签约进度</text>
           <view class="grid grid-cols-2 mt-4 gap-3">
             <view class="rounded-lg bg-app-soft p-3">
@@ -268,49 +270,44 @@ watch(() => tokenStore.validToken, () => {
             </view>
           </view>
           <text v-if="signedByMe && data.status === 'PENDING_SIGNATURE'" class="mt-3 block text-sm text-brand-blue">你已签署，等待另一方签署。</text>
-          <button v-if="canSign" class="mt-5 app-primary-button" :disabled="busy" @tap="openSigning">
+          <button v-if="canSign" class="app-primary-button mt-5" :disabled="busy" @tap="openSigning">
             阅读并手写签署
           </button>
-          <button class="mt-3 app-secondary-button" :disabled="busy" :loading="busy" @tap="download">
+          <button class="app-secondary-button mt-3" :disabled="busy" :loading="busy" @tap="download">
             下载合同 PDF
           </button>
           <text class="mt-2 block text-xs text-app-muted leading-5">PDF包含合同正文与当前签署记录；未签齐时会标注签署中。</text>
-          <button v-if="canSign" class="mt-3 app-secondary-button" :disabled="busy" @tap="begin('DECLINE')">
+          <button v-if="canSign" class="app-secondary-button mt-3" :disabled="busy" @tap="begin('DECLINE')">
             信息有误 / 拒绝签署
           </button>
         </view>
-        <LeaseContractDocument v-if="pageVisible" :lease="data" class="mt-4" />
-        <LeaseReviewPanel v-if="pageVisible && (data.status === 'PENDING_SIGNATURE' || data.reviews?.length)" :lease="data" :active="pageVisible" @changed="load" />
-        <button class="mt-3 app-secondary-button" :disabled="busy" @tap="copyContract">
-          复制合同全文与签署记录
-        </button>
-        <view v-if="['SIGNED', 'EXPIRED'].includes(data.status)" class="mt-4 app-panel p-5">
+        <view v-if="['SIGNED', 'EXPIRED'].includes(data.status)" class="app-panel mt-4 p-5">
           <text class="block font-bold">续租与退租</text>
           <text class="mt-3 block text-sm">{{ renewalLabels[data.renewalStatus] }}</text>
           <text v-if="data.requestedEndDate" class="mt-2 block text-sm">申请续租至：{{ data.requestedEndDate }}</text>
           <text v-if="data.renewalReason" class="mt-2 block text-sm">说明：{{ data.renewalReason }}</text>
           <text class="mt-3 block text-xs text-app-muted">续租经管理人员处理后生成新合同，双方需要重新签署。原合同租期不会自动延长。</text>
-          <button v-if="canRenew" class="mt-4 app-primary-button" :disabled="busy" @tap="begin('RENEW_REQUEST')">
+          <button v-if="canRenew" class="app-primary-button mt-4" :disabled="busy" @tap="begin('RENEW_REQUEST')">
             申请续租
           </button>
           <text v-else-if="data.isTenant && data.status === 'SIGNED' && data.renewalStatus === 'NONE'" class="mt-3 block text-sm text-app-muted">临近租期结束时可申请续租，也可先联系管家沟通。</text>
-          <button v-if="data.isTenant && data.renewalStatus === 'PENDING'" class="mt-3 app-secondary-button" :disabled="busy" @tap="begin('RENEW_CANCEL')">
+          <button v-if="data.isTenant && data.renewalStatus === 'PENDING'" class="app-secondary-button mt-3" :disabled="busy" @tap="begin('RENEW_CANCEL')">
             撤销续租申请
           </button>
-          <button v-if="data.renewalLeaseId && data.renewalLeaseStatus !== 'DRAFT'" class="mt-3 app-secondary-button" :disabled="busy" @tap="openLease(data.renewalLeaseId)">
+          <button v-if="data.renewalLeaseId && data.renewalLeaseStatus !== 'DRAFT'" class="app-secondary-button mt-3" :disabled="busy" @tap="openLease(data.renewalLeaseId)">
             查看续租合同
           </button>
           <text v-if="data.renewalLeaseStatus === 'DRAFT'" class="mt-3 block text-sm text-app-muted">续租合同正在准备，发送签署后会通过业务通知告知。</text>
-          <button v-if="canMoveOut" class="mt-3 app-secondary-button" :disabled="busy" @tap="begin('MOVE_OUT_REQUEST')">
+          <button v-if="canMoveOut" class="app-secondary-button mt-3" :disabled="busy" @tap="begin('MOVE_OUT_REQUEST')">
             提交退租意向
           </button>
           <text v-if="data.moveOutStatus === 'PENDING'" class="mt-3 block text-sm">退租意向待处理，合同尚未终止。</text>
-          <button v-if="data.isTenant && data.moveOutStatus === 'PENDING'" class="mt-3 app-secondary-button" :disabled="busy" @tap="begin('MOVE_OUT_CANCEL')">
+          <button v-if="data.isTenant && data.moveOutStatus === 'PENDING'" class="app-secondary-button mt-3" :disabled="busy" @tap="begin('MOVE_OUT_CANCEL')">
             撤回退租意向
           </button>
           <text v-if="data.moveOutStatus === 'RESOLVED'" class="mt-3 block text-sm">退租意向已处理，请查看处理记录及当前合同状态。</text>
         </view>
-        <view v-if="action" class="mt-4 app-panel p-5">
+        <view v-if="action" class="app-panel mt-4 p-5">
           <text class="block font-bold">{{ leaseActionLabels[action] }}</text>
           <textarea v-model="reason" :disabled="busy" :maxlength="500" class="mt-4 box-border min-h-24 w-full rounded-lg bg-app-soft p-3" placeholder="请填写原因或说明" aria-label="申请说明" />
           <picker v-if="action === 'RENEW_REQUEST'" mode="date" :disabled="busy" :start="data.endDate" :value="requestedEndDate" @change="requestedEndDate = String($event.detail.value)">
@@ -319,29 +316,40 @@ watch(() => tokenStore.validToken, () => {
             </view>
           </picker>
           <text v-if="action === 'MOVE_OUT_REQUEST'" class="mt-3 block text-sm text-app-muted">这里只提交沟通意向，实际退租和合同终止需管理人员处理。</text>
-          <button class="mt-4 app-primary-button" :loading="busy" :disabled="busy" @tap="submit(action)">
+          <button class="app-primary-button mt-4" :loading="busy" :disabled="busy" @tap="submit(action)">
             确认提交申请
           </button>
-          <button class="mt-3 app-secondary-button" :disabled="busy" @tap="action = ''">
+          <button class="app-secondary-button mt-3" :disabled="busy" @tap="action = ''">
             暂不提交
           </button>
         </view>
-        <view v-if="error" class="mt-4 app-panel p-5">
-          <text class="block text-app-danger">{{ error }}</text><button class="mt-3 app-secondary-button" :disabled="busy" @tap="load">
+        <view v-if="error" class="app-panel mt-4 p-5">
+          <text class="block text-app-danger">{{ error }}</text><button class="app-secondary-button mt-3" :disabled="busy" @tap="load">
             刷新合同状态
           </button>
         </view>
+        <view class="app-panel mt-4 p-4">
+          <button class="app-secondary-button w-full" :aria-expanded="contractExpanded" @tap="contractExpanded = !contractExpanded">
+            {{ contractExpanded ? '收起合同正文' : '查看合同正文' }}
+          </button>
+          <text class="mt-2 block text-xs text-app-muted leading-5">完整条款与双方签署记录可在此查看，签署前需在签约页面逐项阅读。</text>
+          <button class="app-secondary-button mt-3 w-full" :disabled="busy" @tap="copyContract">
+            复制合同全文与签署记录
+          </button>
+        </view>
+        <LeaseContractDocument v-if="pageVisible && contractExpanded" :lease="data" class="mt-4" />
+        <LeaseReviewPanel v-if="pageVisible && (data.status === 'PENDING_SIGNATURE' || data.reviews?.length)" :lease="data" :active="pageVisible" @changed="load" />
         <LeaseLifecycle v-if="['SIGNED', 'EXPIRED', 'TERMINATED'].includes(data.status)" :lease="data" :active="pageVisible" @changed="load" />
-        <view class="mt-4 app-panel p-5">
+        <view class="app-panel mt-4 p-5">
           <text class="block font-bold">租期提醒</text><text class="mt-3 block text-sm text-app-muted">临期与到期提醒在“消息 → 业务通知”中查看。微信订阅提醒暂未启用，请主动关注租期。</text>
-          <button class="mt-4 app-secondary-button" @tap="support">
+          <button class="app-secondary-button mt-4" @tap="support">
             联系公寓管家
           </button>
-          <button v-if="data.previousLeaseId" class="mt-3 app-secondary-button" @tap="openLease(data.previousLeaseId)">
+          <button v-if="data.previousLeaseId" class="app-secondary-button mt-3" @tap="openLease(data.previousLeaseId)">
             查看原合同
           </button>
         </view>
-        <view class="mt-4 app-panel p-5">
+        <view class="app-panel mt-4 p-5">
           <text class="block font-bold">合同处理记录</text>
           <view v-for="log in data.logs" :key="log.id" class="mt-4 border-0 border-b border-app-border border-solid pb-4">
             <text class="block text-sm">{{ leaseActionLabels[log.action] || log.action }}</text><text v-if="log.reason" class="mt-1 block whitespace-pre-wrap text-sm">{{ log.reason }}</text><text class="mt-1 block text-xs text-app-muted">{{ log.createTime }}</text>

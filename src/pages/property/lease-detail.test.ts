@@ -96,6 +96,16 @@ it('validates renewal dates and preserves failed request inputs', async () => {
   expect(mocks.action).toHaveBeenCalledWith('501', { action: 'RENEW_REQUEST', version: 4, reason: '继续居住一年', requestedEndDate: '2027-12-31' })
   expect((wrapper!.get('textarea').element as HTMLTextAreaElement).value).toBe('继续居住一年')
 })
+it('keeps renewal actions before the full contract and opens the complete terms on demand', async () => {
+  mocks.detail.mockResolvedValueOnce({ ...detail, status: 'SIGNED', canRenew: true })
+  await open()
+  expect(wrapper!.text()).not.toContain(detail.terms)
+  expect(wrapper!.text().indexOf('申请续租')).toBeLessThan(wrapper!.text().indexOf('查看合同正文'))
+  await button('查看合同正文').trigger('tap')
+  expect(wrapper!.text()).toContain(detail.terms)
+  await button('收起合同正文').trigger('tap')
+  expect(wrapper!.text()).not.toContain(detail.terms)
+})
 it('does not offer renewal to landlords and explains draft renewal is being prepared', async () => {
   mocks.detail.mockResolvedValueOnce({ ...detail, status: 'SIGNED', isTenant: false, isLandlord: true, canRenew: true, renewalStatus: 'APPROVED', renewalLeaseId: '502', renewalLeaseStatus: 'DRAFT' })
   await open()
@@ -156,6 +166,7 @@ it('drops unloaded and previous-account results and clears private text on logou
   expect(wrapper!.text()).not.toContain(detail.terms)
   mocks.hooks.onShow()
   await flushPromises()
+  await button('查看合同正文').trigger('tap')
   expect(wrapper!.text()).toContain(detail.terms)
   token.validToken = ''
   await flushPromises()

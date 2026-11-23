@@ -53,7 +53,7 @@ async function favorite() {
       <view class="property-image">
         <image v-if="item.images?.length && !failed" :src="item.images[0]" mode="aspectFill" class="property-photo h-full w-full" aria-hidden="true" @error="failed = true" />
         <view v-else class="h-full flex flex-col items-center justify-center gap-2 bg-app-soft text-app-muted">
-          <view class="i-carbon-image text-7" aria-hidden="true" /><text class="text-10px">暂无图片</text>
+          <view class="i-carbon-image text-7" aria-hidden="true" /><text class="text-xs">暂无图片</text>
         </view>
         <text v-if="cornerLabel" class="preferred">{{ cornerLabel }}</text>
       </view>
@@ -84,10 +84,10 @@ async function favorite() {
   position: relative;
   min-width: 0;
   border: 1px solid #e6ecf7;
-  border-radius: 24px;
+  border-radius: var(--app-card-radius);
   background: #fff;
   padding: 12px;
-  box-shadow: 0 8px 22px rgba(47, 78, 153, 0.08);
+  box-shadow: var(--app-card-shadow);
 }
 .property-main {
   display: flex;
@@ -102,10 +102,10 @@ async function favorite() {
 .property-image {
   position: relative;
   flex-shrink: 0;
-  width: 40%;
+  width: 36%;
   min-height: 144px;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 12px;
 }
 .property-photo {
   position: absolute;
@@ -143,7 +143,7 @@ async function favorite() {
   align-items: center;
   gap: 3px;
   margin-top: 8px;
-  color: #6e7d99;
+  color: var(--app-muted);
   font-size: 13px;
 }
 .property-tags {
@@ -151,7 +151,7 @@ async function favorite() {
   gap: 5px;
   flex-wrap: wrap;
   margin-top: 7px;
-  color: #7784a2;
+  color: var(--app-muted);
   font-size: 12px;
 }
 .property-tag {
@@ -178,7 +178,7 @@ async function favorite() {
 }
 .price-unit {
   margin-left: 4px;
-  color: #7b89a5;
+  color: var(--app-muted);
   font-size: 12px;
   font-weight: 400;
 }

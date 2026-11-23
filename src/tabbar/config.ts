@@ -33,7 +33,7 @@ export const customTabbarList: CustomTabBarItem[] = [
     iconActive: 'i-carbon-home',
   },
   {
-    text: '订单',
+    text: '预约',
     pagePath: 'pages/property/bookings',
     iconType: 'unocss',
     icon: 'i-carbon-document',

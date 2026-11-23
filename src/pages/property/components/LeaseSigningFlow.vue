@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
       </view>
     </view>
     <view v-if="!eligible" class="app-panel p-5">
-      <text>当前合同无需继续签署，请返回查看最新进度。</text><button class="mt-4 app-primary-button" @tap="emit('refresh')">
+      <text>当前合同无需继续签署，请返回查看最新进度。</text><button class="app-primary-button mt-4" @tap="emit('refresh')">
         查看合同进度
       </button>
     </view>
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
         <button class="app-primary-button" @tap="next">
           下一步：手写签署
         </button>
-        <button class="mt-3 app-secondary-button" @tap="step = 0">
+        <button class="app-secondary-button mt-3" @tap="step = 0">
           返回阅读合同
         </button>
       </view>
@@ -302,22 +302,22 @@ onBeforeUnmount(() => {
           </checkbox-group>
         </view>
         <view v-if="profileError" class="mb-4">
-          <text class="text-sm text-app-danger">{{ profileError }}</text><button class="mt-2 app-secondary-button" :disabled="busy || profileLoading" @tap="loadProfile">
+          <text class="text-sm text-app-danger">{{ profileError }}</text><button class="app-secondary-button mt-2" :disabled="busy || profileLoading" @tap="loadProfile">
             重新加载签署资料
           </button>
         </view>
         <checkbox-group class="mt-4" @change="check($event, 'accepted')">
           <label class="flex items-start text-sm leading-6"><checkbox value="yes" :checked="accepted" :disabled="busy" /><text>{{ lease.signingConsent || '我已阅读并确认本合同全部内容，以本人姓名手写签署；确认所选印章为本人有权使用，同意将本次签名及印章与当前合同一并保存。' }}</text></label>
         </checkbox-group>
-        <button class="mt-5 app-primary-button" :disabled="busy" :loading="busy" @tap="sign">
+        <button class="app-primary-button mt-5" :disabled="busy" :loading="busy" @tap="sign">
           确认签署合同
         </button>
-        <button class="mt-3 app-secondary-button" :disabled="busy" @tap="step = 1">
+        <button class="app-secondary-button mt-3" :disabled="busy" @tap="step = 1">
           返回核对信息
         </button>
       </view>
       <view v-if="error" class="bg-app-panel mt-4 rounded-xl p-4">
-        <text class="text-sm text-app-danger">{{ error }}</text><button class="mt-3 app-secondary-button" :disabled="busy" @tap="emit('refresh')">
+        <text class="text-sm text-app-danger">{{ error }}</text><button class="app-secondary-button mt-3" :disabled="busy" @tap="emit('refresh')">
           刷新合同信息
         </button>
       </view>
@@ -327,18 +327,18 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .app-panel {
-  border-radius: 26px;
-  box-shadow: 0 12px 28px rgba(70, 104, 184, 0.1);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
 }
 .app-panel > .bg-app-soft,
 .app-panel .bg-app-soft {
-  border-radius: 18px;
+  border-radius: 12px;
   background: #eef3ff;
 }
 .contract-paper {
   margin-bottom: 16px;
   border: 0;
-  border-radius: 26px;
-  box-shadow: 0 12px 28px rgba(70, 104, 184, 0.08);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
 }
 </style>

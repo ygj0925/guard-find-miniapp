@@ -110,7 +110,7 @@ function onLogout() {
 
 <template>
   <view class="pencil-page profile-page app-tab-page">
-    <WeChatPageHeader title="我的" subtitle="管理收藏、租约与签约资料" :show-back="false" transparent />
+    <WeChatPageHeader title="我的" subtitle="管理收藏、租约与签约资料" :show-back="false" />
     <view class="profile-content app-content pb-48rpx pt-40rpx">
       <text class="profile-greeting">安心住下，从这里开始</text>
 
@@ -132,17 +132,17 @@ function onLogout() {
             <view class="i-carbon-user h-72rpx w-72rpx" />
           </view>
           <view class="min-w-0 flex-1">
-            <text class="block truncate text-40rpx font-bold leading-56rpx">
+            <text class="block truncate text-xl font-bold leading-28px">
               {{ tokenStore.hasLogin ? (profile?.nickname || '已登录用户') : '未登录' }}
             </text>
-            <text class="mt-8rpx block text-28rpx text-app-ink-soft leading-40rpx">
+            <text class="mt-8rpx block text-sm text-app-ink-soft leading-20px">
               {{ tokenStore.hasLogin ? '收藏房源，查看预约与消息' : '登录后使用收藏与消息服务' }}
             </text>
           </view>
         </view>
         <button
           v-if="!tokenStore.hasLogin"
-          class="app-tap mt-24rpx app-primary-button w-full"
+          class="app-tap app-primary-button mt-24rpx w-full"
           aria-label="登录账号"
           @tap="requireLogin"
         >
@@ -151,7 +151,7 @@ function onLogout() {
 
         <button
           v-else
-          class="app-tap mt-24rpx app-secondary-button w-full"
+          class="app-tap app-secondary-button mt-24rpx w-full"
           aria-label="编辑昵称和头像"
           @tap="go('/pages/me/profile')"
         >
@@ -167,14 +167,14 @@ function onLogout() {
             @tap="go(entry.url)"
           >
             <view :class="entry.icon" class="h-56rpx w-56rpx text-brand-blue" aria-hidden="true" />
-            <text class="block text-28rpx text-app-ink leading-40rpx">{{ entry.label }}</text>
+            <text class="block text-sm text-app-ink leading-20px">{{ entry.label }}</text>
           </button>
         </view>
       </view>
 
       <view class="mt-40rpx">
         <text class="block app-section-title">我的服务</text>
-        <view class="mt-20rpx app-panel overflow-hidden">
+        <view class="app-panel mt-20rpx overflow-hidden">
           <button
             class="app-tap min-h-136rpx w-full flex items-center gap-24rpx border-0 border-b border-app-border border-solid bg-white p-32rpx text-left leading-normal"
             aria-label="我的租约，合同签署与续租"
@@ -182,7 +182,7 @@ function onLogout() {
           >
             <view class="i-carbon-document h-48rpx w-48rpx shrink-0 text-brand-blue" aria-hidden="true" />
             <view class="min-w-0 flex-1">
-              <text class="block text-32rpx text-app-ink leading-44rpx">我的租约</text><text class="mt-6rpx block text-24rpx text-app-muted">合同签署 · 续租申请 · 临期提醒</text>
+              <text class="block text-base text-app-ink leading-22px">我的租约</text><text class="mt-6rpx block text-xs text-app-muted">合同签署 · 续租申请 · 临期提醒</text>
             </view>
             <view class="i-carbon-chevron-right h-36rpx w-36rpx shrink-0 text-app-muted" aria-hidden="true" />
           </button>
@@ -192,7 +192,7 @@ function onLogout() {
             @tap="go('/pages/message/notices')"
           >
             <view class="i-carbon-notification h-48rpx w-48rpx shrink-0 text-brand-blue" aria-hidden="true" />
-            <text class="min-w-0 flex-1 text-32rpx text-app-ink leading-44rpx">业务通知</text>
+            <text class="min-w-0 flex-1 text-base text-app-ink leading-22px">业务通知</text>
             <view class="i-carbon-chevron-right h-36rpx w-36rpx shrink-0 text-app-muted" aria-hidden="true" />
           </button>
           <button
@@ -201,14 +201,14 @@ function onLogout() {
             @tap="goSupport"
           >
             <view class="i-carbon-headset h-48rpx w-48rpx shrink-0 text-brand-blue" aria-hidden="true" />
-            <text class="min-w-0 flex-1 text-32rpx text-app-ink leading-44rpx">联系公寓管家</text>
+            <text class="min-w-0 flex-1 text-base text-app-ink leading-22px">联系公寓管家</text>
             <view class="i-carbon-chevron-right h-36rpx w-36rpx shrink-0 text-app-muted" aria-hidden="true" />
           </button>
         </view>
       </view>
 
       <!-- 仅管家可见,发布与维护沿用现有房源列表能力 -->
-      <view v-if="tokenStore.hasLogin && profile?.isPropertyManager" class="mt-24rpx app-panel overflow-hidden">
+      <view v-if="tokenStore.hasLogin && profile?.isPropertyManager" class="app-panel mt-24rpx overflow-hidden">
         <button
           class="app-tap min-h-152rpx w-full flex items-center gap-24rpx bg-white p-32rpx text-left leading-normal"
           aria-label="房源管理，发布与维护房源"
@@ -216,14 +216,14 @@ function onLogout() {
         >
           <view class="i-carbon-building h-48rpx w-48rpx shrink-0 text-brand-blue" aria-hidden="true" />
           <view class="min-w-0 flex-1">
-            <text class="block text-32rpx text-app-ink font-semibold leading-44rpx">房源管理</text>
-            <text class="mt-8rpx block text-28rpx text-app-muted leading-40rpx">发布与维护房源</text>
+            <text class="block text-base text-app-ink font-semibold leading-22px">房源管理</text>
+            <text class="mt-8rpx block text-sm text-app-muted leading-20px">发布与维护房源</text>
           </view>
           <view class="i-carbon-chevron-right h-36rpx w-36rpx shrink-0 text-app-muted" aria-hidden="true" />
         </button>
       </view>
 
-      <view class="mt-24rpx app-panel overflow-hidden">
+      <view class="app-panel mt-24rpx overflow-hidden">
         <button
           v-for="(doc, index) in agreements"
           :key="doc.type"
@@ -233,21 +233,21 @@ function onLogout() {
           @tap="openAgreement(doc.type)"
         >
           <view :class="doc.icon" class="h-44rpx w-44rpx shrink-0 text-app-muted" aria-hidden="true" />
-          <text class="min-w-0 flex-1 text-30rpx text-app-ink-soft leading-44rpx">{{ doc.label }}</text>
+          <text class="min-w-0 flex-1 text-15px text-app-ink-soft leading-22px">{{ doc.label }}</text>
           <view class="i-carbon-chevron-right h-36rpx w-36rpx shrink-0 text-app-muted" aria-hidden="true" />
         </button>
       </view>
 
       <button
         v-if="tokenStore.hasLogin"
-        class="app-tap mt-32rpx min-h-44px w-full flex items-center justify-center gap-16rpx bg-transparent py-24rpx text-28rpx text-app-muted leading-40rpx"
+        class="app-tap mt-32rpx min-h-44px w-full flex items-center justify-center gap-16rpx bg-transparent py-24rpx text-sm text-app-muted leading-20px"
         aria-label="退出当前账号登录"
         @tap="onLogout"
       >
         <view class="i-carbon-logout h-36rpx w-36rpx shrink-0" aria-hidden="true" />
         <text>退出登录</text>
       </button>
-      <view class="mt-40rpx text-center text-24rpx text-app-muted leading-36rpx">
+      <view class="mt-40rpx text-center text-xs text-app-muted leading-18px">
         {{ appName }} · 管家服务
       </view>
     </view>
@@ -268,8 +268,8 @@ function onLogout() {
   line-height: 38rpx;
 }
 .profile-content > .app-panel {
-  border-radius: 38rpx;
-  box-shadow: 0 14rpx 34rpx rgba(70, 104, 184, 0.12);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
 }
 .profile-content .app-panel {
   border-color: #edf1fa;
