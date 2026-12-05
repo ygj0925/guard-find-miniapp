@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { onPageScroll } from '@dcloudio/uni-app'
 import { rentalArt } from '@/utils/rentalArt'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 /**
@@ -11,7 +10,6 @@ import type { ImSocketEvent } from '@/utils/imSocket'
 import { computed } from 'vue'
 import { deleteConversation, fetchConversations, fetchSupportUnread } from '@/api/im'
 import { useTokenStore } from '@/store/token'
-import { useCompactPageHeader } from '@/hooks/usePageHeaderLayout'
 import { debounce } from '@/utils/debounce'
 import { disconnectImSocket, isImSocketConnected, subscribeImSocket } from '@/utils/imSocket'
 import { countUnread, setMessageBadge } from '@/utils/messageBadge'
@@ -32,8 +30,6 @@ const failedAvatars = ref<string[]>([])
 const loading = ref(false)
 const error = ref(false)
 const tokenStore = useTokenStore()
-const { compact: compactHeader, updateCompact } = useCompactPageHeader(16)
-onPageScroll(updateCompact)
 const isAuthenticated = computed(() => Boolean(tokenStore.validToken))
 let visible = false
 let version = 0
@@ -218,7 +214,7 @@ onPullDownRefresh(() => {
 
 <template>
   <view class="message-page app-tab-page">
-    <WeChatPageHeader art="chat" title="消息" subtitle="与管家和房源发布者沟通" :show-back="false" :compact="compactHeader" />
+    <WeChatPageHeader art="chat" title="消息" subtitle="与管家和房源发布者沟通" :show-back="false" />
     <view class="message-content app-content pb-48rpx pt-0">
       <view v-if="!isAuthenticated" class="guest-state app-panel">
         <image class="message-guest-art" :src="rentalArt.wanwan" mode="aspectFit" aria-hidden="true" />

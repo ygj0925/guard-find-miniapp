@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import type { IUserInfoRes } from '@/api/types/login'
-import { onHide, onPageScroll, onShow, onUnload } from '@dcloudio/uni-app'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
 import { ref, watch } from 'vue'
 import { getUserInfo, logout } from '@/api/login'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
-import { useCompactPageHeader } from '@/hooks/usePageHeaderLayout'
 import { useTokenStore } from '@/store/token'
 import { useUserStore } from '@/store/user'
 import { refreshMessageBadge, setMessageBadge } from '@/utils/messageBadge'
@@ -21,8 +20,6 @@ definePage({
 const userStore = useUserStore()
 const appName = import.meta.env.VITE_APP_TITLE
 const tokenStore = useTokenStore()
-const { compact: compactHeader, updateCompact } = useCompactPageHeader(16)
-onPageScroll(updateCompact)
 const profile = ref<IUserInfoRes | null>(null)
 const failedAvatar = ref('')
 const iconBaseUrl = 'https://xbzw-web.oss-cn-shanghai.aliyuncs.com/assats/home/512x512'
@@ -177,8 +174,7 @@ function onLogout() {
       title="我的"
       subtitle="管理收藏、租约与签约资料"
       :show-back="false"
-      :compact="compactHeader"
-      :compact-art-src="iconUrl('01_用户头像')"
+      :art-src="iconUrl('01_用户头像')"
     />
     <view class="profile-content">
       <view class="profile-card">
@@ -268,8 +264,6 @@ function onLogout() {
 
 <style scoped>
 .profile-page {
-  --wechat-hero-background: transparent;
-  --wechat-hero-height: 84px;
   --profile-ink: #0b1e50;
   --profile-muted: #425678;
   --profile-divider: #d6e1f7;

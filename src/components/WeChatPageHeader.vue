@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { RentalArt } from '@/utils/rentalArt'
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
+import { pageHeaderScrolledKey } from '@/hooks/usePageHeaderScroll'
 import { rentalArt } from '@/utils/rentalArt'
 
 const props = withDefaults(defineProps<{
@@ -9,22 +10,22 @@ const props = withDefaults(defineProps<{
   subtitle?: string
   showBack?: boolean
   art?: RentalArt
-  compactArtSrc?: string
-  compact?: boolean
-  overlayOnly?: boolean
-}>(), { subtitle: '', showBack: true })
+  artSrc?: string
+  scrolled?: boolean
+  closeOnBack?: boolean
+}>(), { showBack: true, scrolled: undefined })
 
+const emit = defineEmits<{ close: [] }>()
 const { headerStyle } = usePageHeaderLayout()
-const showHero = computed(() => !props.showBack && !props.overlayOnly)
-const inlineArtSrc = computed(() => {
-  if (props.compactArtSrc)
-    return props.compactArtSrc
-  if (props.art && (!props.subtitle || !props.showBack))
-    return rentalArt[props.art]
-  return ''
-})
+const pageScrolled = inject(pageHeaderScrolledKey, undefined)
+const scrolled = computed(() => props.scrolled ?? pageScrolled?.value ?? false)
+const inlineArtSrc = computed(() => props.artSrc || (props.art && rentalArt[props.art]))
 
 function goBack() {
+  if (props.closeOnBack) {
+    emit('close')
+    return
+  }
   if (getCurrentPages().length > 1) {
     uni.navigateBack()
     return
@@ -35,10 +36,10 @@ function goBack() {
 
 <template>
   <view class="wechat-header-shell" :style="headerStyle">
-    <view v-if="showBack && !overlayOnly" class="wechat-header-spacer" />
-    <view v-if="compact || (showBack && !overlayOnly)" class="wechat-header">
+    <view class="wechat-header-spacer" />
+    <view class="wechat-header" :class="scrolled ? 'is-translucent' : 'is-transparent'">
       <view class="wechat-header-row">
-        <button v-if="showBack" class="wechat-header-back app-tap" aria-label="返回" @tap="goBack">
+        <button v-if="showBack" class="wechat-header-back app-tap" :aria-label="closeOnBack ? '关闭' : '返回'" @tap="goBack">
           <view class="i-carbon-arrow-left text-5" aria-hidden="true" />
         </button>
         <text class="wechat-header-title">{{ title }}</text>
@@ -46,18 +47,8 @@ function goBack() {
         <slot name="action" />
       </view>
     </view>
-    <view v-if="showBack && subtitle && !overlayOnly" class="wechat-header-detail app-content">
+    <view v-if="subtitle" class="wechat-header-detail app-content">
       <text class="wechat-header-subtitle">{{ subtitle }}</text>
-      <image v-if="art" class="wechat-detail-art" :src="rentalArt[art]" mode="aspectFit" aria-hidden="true" />
-    </view>
-    <view v-if="showHero" class="wechat-hero" :aria-hidden="compact">
-      <view class="wechat-hero-inner app-content" :class="{ 'is-covered': compact }">
-        <view class="wechat-hero-copy">
-          <text class="wechat-hero-title">{{ title }}</text>
-          <text v-if="subtitle" class="wechat-header-subtitle">{{ subtitle }}</text>
-        </view>
-        <image v-if="art" class="wechat-hero-art" :src="rentalArt[art]" mode="aspectFit" aria-hidden="true" />
-      </view>
     </view>
   </view>
 </template>
@@ -76,8 +67,14 @@ function goBack() {
   box-sizing: border-box;
   height: var(--page-header-height);
   padding-top: var(--page-status-bar-height);
-  border-bottom: 1px solid rgba(199, 220, 245, 0.64);
-  background: #eaf3ff;
+  border-bottom: 1px solid transparent;
+  background-color: transparent;
+}
+.wechat-header.is-translucent {
+  border-bottom-color: rgba(199, 220, 245, 0.64);
+  background-color: rgba(234, 243, 255, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 .wechat-header-row {
   display: flex;
@@ -116,12 +113,8 @@ function goBack() {
   line-height: 26px;
 }
 .wechat-header-detail {
-  display: flex;
-  min-height: 45px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-block: 3px;
+  position: relative;
+  padding-block: 5px 10px;
 }
 .wechat-header-subtitle {
   display: block;
@@ -129,52 +122,9 @@ function goBack() {
   font-size: 13px;
   line-height: 1.5;
 }
-.wechat-detail-art {
-  flex: 0 0 59px;
-  width: 59px;
-  height: 48px;
-}
 .wechat-inline-art {
   flex: 0 0 36px;
   width: 36px;
   height: 36px;
-}
-.wechat-hero {
-  position: relative;
-  padding-top: max(75rpx, var(--page-status-bar-height));
-  background: var(
-    --wechat-hero-background,
-    radial-gradient(ellipse at 88% 20%, rgba(121, 184, 255, 0.35), transparent 46%),
-    linear-gradient(151deg, #d8e8ff 4%, rgba(224, 237, 255, 0.52) 54%, rgba(224, 237, 255, 0) 100%)
-  );
-}
-.wechat-hero-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: var(--wechat-hero-height, 104px);
-  padding-bottom: 10px;
-}
-.wechat-hero-inner.is-covered {
-  visibility: hidden;
-}
-.wechat-hero-copy {
-  flex: 1;
-  min-width: 0;
-}
-.wechat-hero-title {
-  display: block;
-  margin-bottom: 5px;
-  color: var(--app-ink);
-  font-size: clamp(22px, 43rpx, 32px);
-  font-weight: 750;
-  line-height: 1.23;
-}
-.wechat-hero-art {
-  align-self: flex-end;
-  flex: 0 0 98px;
-  width: 98px;
-  height: 68px;
 }
 </style>

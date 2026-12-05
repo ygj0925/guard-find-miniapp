@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { onPageScroll, onUnload } from '@dcloudio/uni-app'
+import { onUnload } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { wechatMiniappLogin } from '@/api/login'
 import { acceptPolicy, fetchOpsSettings } from '@/api/operations'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
-import { useCompactPageHeader, usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
 import { useTokenStore } from '@/store/token'
 import { rentalArt } from '@/utils/rentalArt'
 
@@ -17,9 +16,6 @@ definePage({
   },
 })
 
-const { headerStyle } = usePageHeaderLayout()
-const { compact: compactHeader, updateCompact } = useCompactPageHeader()
-onPageScroll(updateCompact)
 const tokenStore = useTokenStore()
 const loading = ref(false)
 const agreed = ref(false)
@@ -102,15 +98,12 @@ async function loginWithPhone(event: { detail?: { code?: string } }) {
 </script>
 
 <template>
-  <view class="login-page app-page" :style="headerStyle">
-    <WeChatPageHeader title="手机号快捷登录" art="wanwan" :show-back="false" :compact="compactHeader" overlay-only />
+  <view class="login-page app-page">
+    <WeChatPageHeader title="手机号快捷登录" art="wanwan" :show-back="false" />
     <view class="login-inner">
       <text class="login-brand">泊之湾</text>
       <image class="login-mascot" :src="rentalArt.wanwan" mode="aspectFit" aria-hidden="true" />
-      <view class="login-copy">
-        <text class="login-title">手机号快捷登录</text>
-        <text class="login-subtitle">授权微信手机号，登录泊之湾</text>
-      </view>
+      <text class="login-subtitle">授权微信手机号，登录泊之湾</text>
 
       <!-- #ifdef MP-WEIXIN -->
       <button
@@ -161,11 +154,12 @@ async function loginWithPhone(event: { detail?: { code?: string } }) {
 <style scoped>
 .login-page {
   min-height: var(--app-viewport-height);
-  padding: max(74rpx, var(--page-status-bar-height)) 36rpx calc(48rpx + env(safe-area-inset-bottom));
 }
 .login-inner {
+  box-sizing: border-box;
   max-width: 460px;
   margin: 0 auto;
+  padding: 24rpx 36rpx calc(48rpx + env(safe-area-inset-bottom));
 }
 .login-brand {
   display: block;
@@ -179,13 +173,6 @@ async function loginWithPhone(event: { detail?: { code?: string } }) {
   max-width: 100%;
   height: 352rpx;
   margin: 30rpx auto 13rpx;
-}
-.login-title {
-  display: block;
-  color: var(--app-ink);
-  font-size: 48rpx;
-  font-weight: 750;
-  line-height: 1.22;
 }
 .login-subtitle {
   display: block;

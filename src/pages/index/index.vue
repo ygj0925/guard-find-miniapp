@@ -9,6 +9,7 @@ import { usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
 import { fetchProperties, fetchRegionTree } from '@/api/property'
 import { fetchPropertyHome } from '@/api/propertyHome'
 import PropertyCard from '@/components/PropertyCard.vue'
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 import { useTokenStore } from '@/store/token'
 import { refreshMessageBadge } from '@/utils/messageBadge'
 import { buildPropertyFilters, defaultPropertyFilters } from '@/utils/propertyFilters'
@@ -38,7 +39,7 @@ async function measureFilterPosition() {
     return
   const query = uni.createSelectorQuery()
   query.select('.filter-slot').boundingClientRect()
-  query.select('.home-header').boundingClientRect()
+  query.select('.home-header-slot').boundingClientRect()
   query.select('.filter-area').boundingClientRect()
   query.exec((rects: UniApp.NodeInfo[]) => {
     if (disposed || !rects?.[0] || !rects[1])
@@ -419,17 +420,17 @@ onReachBottom(() => {
       mode="aspectFill"
       aria-hidden="true"
     />
-    <view class="home-header">
-      <view class="home-header-content">
-        <image class="home-brand-mark" :src="rentalArt.wanwan" mode="aspectFit" aria-hidden="true" />
-        <text class="brand-name">泊之湾</text>
-        <button class="home-city-pill app-tap" aria-label="更换首页城市" :aria-expanded="cityPickerOpen" @tap="openCityPicker">
-          <view class="home-city-label">
-            <text class="truncate">{{ cityLabel }}</text>
-            <view class="i-carbon-chevron-down shrink-0 text-3" aria-hidden="true" />
-          </view>
-        </button>
-      </view>
+    <view class="home-header-slot">
+      <WeChatPageHeader title="泊之湾" art="wanwan" :show-back="false">
+        <template #action>
+          <button class="home-city-pill app-tap" aria-label="更换首页城市" :aria-expanded="cityPickerOpen" @tap="openCityPicker">
+            <view class="home-city-label">
+              <text class="truncate">{{ cityLabel }}</text>
+              <view class="i-carbon-chevron-down shrink-0 text-3" aria-hidden="true" />
+            </view>
+          </button>
+        </template>
+      </WeChatPageHeader>
     </view>
     <view class="home-content">
       <text class="home-header-slogan">投一处，安心住下。</text>
@@ -595,7 +596,6 @@ onReachBottom(() => {
   position: relative;
   box-sizing: border-box;
   overflow-x: hidden;
-  padding-top: var(--page-header-height);
   padding-bottom: 0;
   min-height: calc(100vh + env(safe-area-inset-bottom));
   min-height: calc(var(--app-viewport-height, 100vh) + env(safe-area-inset-bottom));
@@ -618,33 +618,8 @@ onReachBottom(() => {
   margin: 0 auto;
   padding: 0 16px calc(var(--app-page-bottom-safe) + 24px);
 }
-.home-header {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 1000;
-  box-sizing: border-box;
+.home-header-slot {
   height: var(--page-header-height);
-  padding-top: var(--page-status-bar-height);
-  background: #eaf3ff;
-  box-shadow: inset 0 -1px var(--app-border);
-}
-.home-header-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  height: var(--page-nav-height);
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 0 16px;
-  /* #ifdef MP-WEIXIN */
-  padding-right: var(--page-capsule-space);
-  /* #endif */
-}
-.home-brand-mark {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
 }
 .home-city-pill {
   display: inline-flex;
@@ -676,17 +651,6 @@ onReachBottom(() => {
 .home-empty {
   min-height: 126px;
   padding: 18px 12px;
-}
-.brand-name {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--app-ink);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 32px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .home-header-slogan {
   display: block;

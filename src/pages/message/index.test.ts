@@ -8,11 +8,9 @@ const mocks = vi.hoisted(() => ({
   subscribe: vi.fn(),
   disconnect: vi.fn(),
   login: vi.fn(),
-  scroll: vi.fn(),
   online: false,
 }))
 let token: { validToken: string, updateNowTime: () => typeof token }
-vi.mock('@dcloudio/uni-app', () => ({ onPageScroll: mocks.scroll }))
 vi.mock('@/api/im', () => ({ fetchConversations: mocks.conversations, fetchSupportUnread: mocks.unread }))
 vi.mock('@/store/token', () => ({ useTokenStore: () => token }))
 vi.mock('@/utils/toLoginPage', () => ({ toLoginPage: mocks.login }))
@@ -42,7 +40,6 @@ beforeEach(() => {
   vi.useFakeTimers()
   token = reactive({ validToken: 'first', updateNowTime: () => token })
   mocks.online = false
-  mocks.scroll.mockClear()
   mocks.conversations.mockReset().mockResolvedValue([])
   mocks.unread.mockReset().mockResolvedValue(3)
   mocks.subscribe.mockImplementation((listener, _token, connected) => {
@@ -87,13 +84,11 @@ describe('message list synchronization', () => {
     await open()
 
     expect(wrapper!.text()).toContain('登录后查看消息')
-    expect(wrapper!.get('.wechat-hero-title').text()).toBe('消息')
-    expect(wrapper!.get('.wechat-hero-art').attributes('src')).toMatch(/\/3d\/chat\.png$/)
-    mocks.scroll.mock.calls[0][0]({ scrollTop: 24 })
-    await flushPromises()
-    expect(wrapper!.get('.wechat-header').text()).toBe('消息')
-    expect(wrapper!.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/chat\.png$/)
-    expect(wrapper!.get('.wechat-hero-inner').classes()).toContain('is-covered')
+    const header = wrapper!.get('.wechat-header')
+    expect(header.get('.wechat-header-title').text()).toBe('消息')
+    expect(wrapper!.get('.wechat-header-subtitle').text()).toBe('与管家和房源发布者沟通')
+    expect(header.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/chat\.png$/)
+    expect(header.find('[aria-label="返回"]').exists()).toBe(false)
     expect(mocks.login).not.toHaveBeenCalled()
     expect(mocks.conversations).not.toHaveBeenCalled()
     expect(mocks.unread).not.toHaveBeenCalled()

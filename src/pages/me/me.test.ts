@@ -1,13 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { pageHeaderScrollMixin } from '@/hooks/usePageHeaderScroll'
 import Page from './me.vue'
 
-const mocks = vi.hoisted(() => ({ show: vi.fn(), getUserInfo: vi.fn(), login: vi.fn(), scroll: vi.fn() }))
+const mocks = vi.hoisted(() => ({ show: vi.fn(), getUserInfo: vi.fn(), login: vi.fn() }))
 let token: { validToken: string, hasLogin: boolean, updateNowTime: () => typeof token }
 let wrapper: ReturnType<typeof mount> | undefined
 
-vi.mock('@dcloudio/uni-app', () => ({ onShow: mocks.show, onHide: vi.fn(), onUnload: vi.fn(), onPageScroll: mocks.scroll }))
+vi.mock('@dcloudio/uni-app', () => ({ onShow: mocks.show, onHide: vi.fn(), onUnload: vi.fn() }))
 vi.mock('@/api/login', () => ({ getUserInfo: mocks.getUserInfo, logout: vi.fn() }))
 vi.mock('@/store/token', () => ({ useTokenStore: () => token }))
 vi.mock('@/store/user', () => ({ useUserStore: () => ({ setUserInfo: vi.fn(), clearUserInfo: vi.fn() }) }))
@@ -18,7 +19,6 @@ beforeEach(() => {
   vi.stubGlobal('definePage', vi.fn())
   vi.stubGlobal('uni', { navigateTo: vi.fn(), switchTab: vi.fn(), showToast: vi.fn() })
   mocks.show.mockClear()
-  mocks.scroll.mockClear()
   mocks.login.mockClear()
   mocks.getUserInfo.mockReset()
   token = reactive({
@@ -40,23 +40,21 @@ function render() {
   return wrapper
 }
 
-it('首屏显示展开标题，短距离滚动后固定标题栏', async () => {
-  const page = render()
-  const scroll = mocks.scroll.mock.calls[0][0]
-  expect(page.find('.wechat-header').exists()).toBe(false)
-  expect(page.get('.wechat-hero-title').text()).toBe('我的')
-  expect(page.get('.wechat-header-subtitle').text()).toBe('管理收藏、租约与签约资料')
-
-  scroll({ scrollTop: 20 })
-  await nextTick()
-  expect(page.get('.wechat-header').text()).toBe('我的')
-  expect(decodeURIComponent(page.get('.wechat-inline-art').attributes('src'))).toContain('/01_用户头像.png')
-  expect(page.find('.wechat-header-spacer').exists()).toBe(false)
-
-  scroll({ scrollTop: 0 })
-  await nextTick()
-  expect(page.find('.wechat-header').exists()).toBe(false)
-  expect(page.get('.wechat-hero-title').text()).toBe('我的')
+it('首屏、滚动和回顶沿用同一标题栏与头像，保留页面副标题', async () => {
+  const page = { $mpType: 'page' }
+  wrapper = mount(Page, { global: { provide: pageHeaderScrollMixin.provide.call(page) } })
+  const header = wrapper.get('.wechat-header')
+  expect(header.get('.wechat-header-title').text()).toBe('我的')
+  expect(wrapper.get('.wechat-header-subtitle').text()).toBe('管理收藏、租约与签约资料')
+  expect(decodeURIComponent(header.get('.wechat-inline-art').attributes('src'))).toContain('/01_用户头像.png')
+  const content = header.text()
+  for (const scrollTop of [20, 0]) {
+    pageHeaderScrollMixin.onPageScroll.call(page, { scrollTop })
+    await nextTick()
+    expect(header.classes()).toContain(scrollTop ? 'is-translucent' : 'is-transparent')
+    expect(wrapper.get('.wechat-header').element).toBe(header.element)
+    expect(header.text()).toBe(content)
+  }
 })
 
 it('访客可打开预约和消息页，访问私有入口时先登录', async () => {

@@ -1,6 +1,7 @@
 import type { Property } from '@/api/property'
 import { flushPromises, mount } from '@vue/test-utils'
 import { vi } from 'vitest'
+import { pageHeaderScrollMixin } from '@/hooks/usePageHeaderScroll'
 import IndexPage from './index.vue'
 
 const state = vi.hoisted(() => ({
@@ -49,8 +50,10 @@ function button(wrapper: ReturnType<typeof mount>, text: string) {
   return wrapper.findAll('button').find(item => item.text().replace('HOT', '').trim() === text)!
 }
 async function render() {
+  const page = { $mpType: 'page' }
   const wrapper = mount(IndexPage, {
     global: {
+      provide: pageHeaderScrollMixin.provide.call(page),
       stubs: {
         'scroll-view': { template: '<div><slot /></div>' },
         'picker': { template: '<div class="picker-stub"><slot /></div>' },
@@ -60,6 +63,11 @@ async function render() {
       },
     },
   })
+  const updateFilters = state.scroll
+  state.scroll = (event) => {
+    pageHeaderScrollMixin.onPageScroll.call(page, event)
+    updateFilters?.(event)
+  }
   state.load?.()
   await flushPromises()
   return wrapper
@@ -223,15 +231,17 @@ describe('首页搜索与分页', () => {
 
   it('首页从首屏到回顶使用同一个可选城的标题栏，筛选到达栏底时吸顶', async () => {
     const wrapper = await render()
-    const header = wrapper.get('.home-header')
+    const header = wrapper.get('.wechat-header')
     const citySelector = 'button[aria-label="更换首页城市"]'
     const city = header.get(citySelector)
-    expect(header.get('.brand-name').text()).toBe('泊之湾')
-    expect(header.get('.home-brand-mark').attributes('src')).toMatch(/\/3d\/wanwan\.png$/)
+    expect(header.classes()).toContain('is-transparent')
+    expect(header.get('.wechat-header-title').text()).toBe('泊之湾')
+    expect(header.get('.wechat-header-title + .wechat-inline-art').attributes('src')).toMatch(/\/3d\/wanwan\.png$/)
     expect(city.text()).toBe('不限城市')
     expect(wrapper.get('.home-content > .home-header-slogan').text()).toBe('投一处，安心住下。')
     state.scroll?.({ scrollTop: 351 })
     await wrapper.vm.$nextTick()
+    expect(header.classes()).toContain('is-translucent')
     expect(wrapper.findAll(citySelector)).toHaveLength(1)
     expect(wrapper.get(citySelector).element).toBe(city.element)
     expect(wrapper.get('.filter-area').classes()).not.toContain('is-sticky')
@@ -241,12 +251,28 @@ describe('首页搜索与分页', () => {
     expect(wrapper.get('.filter-area').classes()).toContain('is-sticky')
     await city.trigger('tap')
     expect(city.attributes('aria-expanded')).toBe('true')
+    const picker = wrapper.get('.city-picker-overlay')
+    const pickerHeader = picker.get('.wechat-header')
+    expect(pickerHeader.classes()).toContain('is-transparent')
+    expect(pickerHeader.get('.wechat-header-title').text()).toBe('选择城市')
+    const list = picker.get('.city-picker-scroll')
+    for (const scrollTop of [1, 0]) {
+      list.element.dispatchEvent(new CustomEvent('scroll', { detail: { scrollTop } }))
+      await wrapper.vm.$nextTick()
+      expect(picker.get('.wechat-header').element).toBe(pickerHeader.element)
+      expect(pickerHeader.classes()).toContain(scrollTop ? 'is-translucent' : 'is-transparent')
+      expect(header.classes()).toContain('is-translucent')
+    }
+    await pickerHeader.get('button').trigger('tap')
+    expect(wrapper.find('.city-picker-overlay').exists()).toBe(false)
+    await city.trigger('tap')
     await button(wrapper, '上海').trigger('tap')
     await flushPromises()
     expect(city.text()).toBe('上海')
     expect(city.attributes('aria-expanded')).toBe('false')
     state.scroll?.({ scrollTop: 0 })
     await wrapper.vm.$nextTick()
+    expect(header.classes()).toContain('is-transparent')
     expect(wrapper.get(citySelector).element).toBe(city.element)
     expect(wrapper.get('.filter-slot').classes()).not.toContain('is-sticky')
     expect(wrapper.get('.filter-area').classes()).not.toContain('is-sticky')

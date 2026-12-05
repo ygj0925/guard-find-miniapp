@@ -190,6 +190,15 @@ describe('预约提交时间契约', () => {
 })
 
 describe('预约提交状态与导航', () => {
+  it('从房源进入表单时，标题栏可直接返回上一页', async () => {
+    await open()
+    vi.stubGlobal('getCurrentPages', () => [{}, {}])
+    const header = wrapper!.get('.wechat-header')
+    expect(header.get('.wechat-header-title').text()).toBe('看房预约')
+    await header.get('button[aria-label="返回"]').trigger('tap')
+    expect(uni.navigateBack).toHaveBeenCalledOnce()
+  })
+
   it('未登录进入预约页停留展示提示，主动点击后才登录，登录返回后加载记录', async () => {
     mocks.hasLogin = false
     wrapper = mount(BookingsPage, { global: { stubs: { picker: true } } })
@@ -199,12 +208,11 @@ describe('预约提交状态与导航', () => {
     expect(mocks.login).not.toHaveBeenCalled()
     expect(mocks.bookings).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('登录后查看预约')
-    expect(wrapper.get('.wechat-hero-title').text()).toBe('看房预约')
-    expect(wrapper.get('.wechat-hero-art').attributes('src')).toMatch(/\/3d\/calendar\.png$/)
-    await wrapper.setProps({ compact: true })
-    expect(wrapper.get('.wechat-header').text()).toBe('看房预约')
-    expect(wrapper.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/calendar\.png$/)
-    expect(wrapper.get('.wechat-hero-inner').classes()).toContain('is-covered')
+    const header = wrapper.get('.wechat-header')
+    expect(header.get('.wechat-header-title').text()).toBe('看房预约')
+    expect(wrapper.get('.wechat-header-subtitle').text()).toBe('选择方便的时间，管家会及时联系你')
+    expect(header.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/calendar\.png$/)
+    expect(header.find('[aria-label="返回"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('收到的预约')
     await wrapper.findAll('button').find(item => item.text() === '去登录')!.trigger('tap')
     expect(mocks.login).toHaveBeenCalledOnce()
@@ -213,6 +221,7 @@ describe('预约提交状态与导航', () => {
     await flushPromises()
     expect(mocks.bookings).toHaveBeenCalledExactlyOnceWith('guest', 1)
     expect(wrapper.text()).not.toContain('登录后查看预约')
+    expect(wrapper.get('.wechat-header').element).toBe(header.element)
   })
 
   it('游客可先看房源，不请求私人预约或跳转登录', async () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RegionCityGroup } from '@/utils/regions'
 import { computed, nextTick, ref, watch } from 'vue'
-import { usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 import { rentalArt } from '@/utils/rentalArt'
 
 const props = withDefaults(defineProps<{
@@ -95,7 +95,7 @@ const scrollTarget = ref('')
 const browseMode = ref<'province' | 'letter'>('province')
 const expandedCode = ref<number>()
 const pinFailed = ref(false)
-const { headerStyle } = usePageHeaderLayout()
+const listScrolled = ref(false)
 const keyword = computed(() => query.value.trim().toLowerCase())
 const normalized = (city: string) => city.replace(/(特别行政区|自治州|地区|市)$/, '')
 const initial = (city: string) => INITIAL_MAP[city] || INITIAL_MAP[`${city}市`] || '#'
@@ -137,6 +137,7 @@ watch([() => props.open, () => currentProvince.value?.code], ([open, code]) => {
   else {
     query.value = ''
     scrollTarget.value = ''
+    listScrolled.value = false
     browseMode.value = 'province'
   }
 }, { immediate: true })
@@ -149,13 +150,8 @@ async function jump(sectionId: string) {
 </script>
 
 <template>
-  <view v-if="open" class="city-picker-overlay" :style="headerStyle" role="dialog" aria-modal="true" aria-label="城市选择">
-    <view class="city-picker-header">
-      <button class="city-picker-close app-tap" aria-label="关闭城市选择" @tap="emit('close')">
-        <view class="i-carbon-arrow-left text-5" aria-hidden="true" />
-      </button>
-      <text class="city-picker-title">选择城市</text>
-    </view>
+  <view v-if="open" class="city-picker-overlay" role="dialog" aria-modal="true" aria-label="城市选择">
+    <WeChatPageHeader title="选择城市" :scrolled="listScrolled" close-on-back @close="emit('close')" />
 
     <view class="city-picker-search">
       <view class="i-carbon-search text-5" aria-hidden="true" />
@@ -181,7 +177,7 @@ async function jump(sectionId: string) {
     </view>
 
     <view class="city-picker-body" :class="{ 'has-index': showIndex }">
-      <scroll-view class="city-picker-scroll" scroll-y :scroll-into-view="scrollTarget">
+      <scroll-view class="city-picker-scroll" scroll-y :scroll-into-view="scrollTarget" @scroll="listScrolled = $event.detail.scrollTop > 0">
         <view class="city-picker-content">
           <view v-if="history.length && !keyword" class="city-picker-section">
             <text class="city-picker-section-title">最近选择</text>
@@ -262,33 +258,15 @@ async function jump(sectionId: string) {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding-top: var(--page-status-bar-height);
   overflow: hidden;
   background: var(--app-rental-background);
   color: var(--app-ink);
 }
-.city-picker-header,
 .city-picker-body {
   align-self: center;
   width: 100%;
   max-width: 720px;
 }
-.city-picker-header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  box-sizing: border-box;
-  height: var(--page-nav-height);
-  padding: 0 16px 0 6px;
-  /* #ifdef MP-WEIXIN */
-  padding-right: var(--page-capsule-space);
-  /* #endif */
-}
-.city-picker-title {
-  font-size: 18px;
-  font-weight: 750;
-}
-.city-picker-close,
 .city-picker-clear {
   display: flex;
   flex: 0 0 44px;

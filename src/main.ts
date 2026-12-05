@@ -1,5 +1,6 @@
 import { createSSRApp } from 'vue'
 import App from './App.vue'
+import { pageHeaderScrollMixin } from './hooks/usePageHeaderScroll'
 import { requestInterceptor } from './http/interceptor'
 import { routeInterceptor } from './router/interceptor'
 
@@ -10,6 +11,7 @@ import i18n from './locale/index'
 
 export function createApp() {
   const app = createSSRApp(App)
+  app.mixin(pageHeaderScrollMixin)
   app.use(store)
   app.use(routeInterceptor)
   app.use(requestInterceptor)

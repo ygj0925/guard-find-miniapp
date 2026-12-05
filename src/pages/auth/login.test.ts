@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   save: vi.fn(),
 }))
 
-vi.mock('@dcloudio/uni-app', () => ({ onUnload: vi.fn(), onPageScroll: vi.fn() }))
+vi.mock('@dcloudio/uni-app', () => ({ onUnload: vi.fn() }))
 vi.mock('@/api/login', () => ({ wechatMiniappLogin: api.login }))
 vi.mock('@/api/operations', () => ({ fetchOpsSettings: api.settings, acceptPolicy: api.accept }))
 vi.mock('@/store/token', () => ({ useTokenStore: () => ({ setTokenInfo: api.save }) }))
@@ -42,6 +42,9 @@ function phoneButton() {
 }
 
 it('同意协议前不允许授权和提交手机号凭证', async () => {
+  expect(page.get('.wechat-header-title').text()).toBe('手机号快捷登录')
+  expect(page.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/wanwan\.png$/)
+  expect(page.find('[aria-label="返回"]').exists()).toBe(false)
   expect(phoneButton().attributes('open-type')).toBeUndefined()
   await phoneButton().trigger('tap')
   expect(page.text()).toContain('请先阅读并勾选')

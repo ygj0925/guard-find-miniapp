@@ -26,6 +26,7 @@ definePage({
 })
 
 const chatTitle = ref('聊天')
+const headerScrolled = ref(false)
 const scrollAnchor = ref('')
 const state = reactive<ChatState>({
   convId: '',
@@ -137,8 +138,13 @@ function formatTime(value?: string) {
 
 <template>
   <view class="chat-page app-page">
-    <WeChatPageHeader art="chat" :title="chatTitle" />
-    <scroll-view class="chat-scroll" scroll-y :scroll-into-view="scrollAnchor">
+    <WeChatPageHeader art="chat" :title="chatTitle" :scrolled="headerScrolled" />
+    <scroll-view
+      class="chat-scroll"
+      scroll-y
+      :scroll-into-view="scrollAnchor"
+      @scroll="headerScrolled = $event.detail.scrollTop > 0"
+    >
       <view v-if="contextLease" class="app-panel mb-4 p-4">
         <text class="text-sm text-app-muted">正在咨询的合同</text><button class="app-tap mt-2 text-brand-blue" @tap="openContract">
           {{ contextLease.title }} · {{ contextLease.id }}
