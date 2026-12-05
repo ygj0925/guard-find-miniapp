@@ -2,13 +2,13 @@
 import type { Property } from '@/api/property'
 import type { HomeBanner, PropertyHome } from '@/api/propertyHome'
 import type { PropertyFilterDraft } from '@/utils/propertyFilters'
+import type { RegionCityGroup } from '@/utils/regions'
 import { onLoad, onPageScroll, onPullDownRefresh, onReachBottom, onShareAppMessage, onShareTimeline, onShow, onUnload } from '@dcloudio/uni-app'
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useCompactPageHeader, usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
-import { fetchProperties, fetchRegionTree, PROPERTY_TYPE_LABEL } from '@/api/property'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
+import { usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
+import { fetchProperties, fetchRegionTree } from '@/api/property'
 import { fetchPropertyHome } from '@/api/propertyHome'
 import PropertyCard from '@/components/PropertyCard.vue'
-import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 import { useTokenStore } from '@/store/token'
 import { refreshMessageBadge } from '@/utils/messageBadge'
 import { buildPropertyFilters, defaultPropertyFilters } from '@/utils/propertyFilters'
@@ -16,12 +16,11 @@ import { toLoginPage } from '@/utils/toLoginPage'
 import HomeBanners from '@/components/HomeBanners.vue'
 import HomeShortcuts from '@/components/HomeShortcuts.vue'
 import CityPickerOverlay from '@/components/CityPickerOverlay.vue'
-import { regionCityNames } from '@/utils/regions'
+import { cityNamesFromGroups, regionCityGroups } from '@/utils/regions'
 import { rentalArt } from '@/utils/rentalArt'
 
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '上海泊之湾公寓', backgroundColor: '#F5F7FF', enablePullDownRefresh: true } })
 const PAGE_SIZE = 10
-const { compact: compactHeader, updateCompact } = useCompactPageHeader(16)
 const { headerStyle, updateHeaderLayout } = usePageHeaderLayout()
 const filterSticky = ref(false)
 const filterHeight = ref(112)
@@ -39,7 +38,7 @@ async function measureFilterPosition() {
     return
   const query = uni.createSelectorQuery()
   query.select('.filter-slot').boundingClientRect()
-  query.select('.home-header-slot').boundingClientRect()
+  query.select('.home-header').boundingClientRect()
   query.select('.filter-area').boundingClientRect()
   query.exec((rects: UniApp.NodeInfo[]) => {
     if (disposed || !rects?.[0] || !rects[1])
@@ -52,7 +51,6 @@ async function measureFilterPosition() {
 }
 onPageScroll((event) => {
   currentScrollTop = Math.max(0, event.scrollTop)
-  updateCompact(event)
   updateStickyState()
 })
 onMounted(() => {
@@ -73,7 +71,8 @@ const loadingMore = ref(false)
 const error = ref(false)
 const home = ref<PropertyHome>({ supportPhone: null, serviceHours: null, banners: [], activities: [] })
 const homeError = ref(false)
-const cities = ref<string[]>(['不限城市'])
+const provinces = shallowRef<RegionCityGroup[]>([])
+const cities = computed(() => ['不限城市', ...cityNamesFromGroups(provinces.value)])
 const cityPickerOpen = ref(false)
 const cityHistory = ref<string[]>([])
 const locationLoading = ref(false)
@@ -232,9 +231,8 @@ async function loadHome() {
 async function loadCities() {
   try {
     const tree = await fetchRegionTree()
-    const names = regionCityNames(tree)
     if (!disposed)
-      cities.value = ['不限城市', ...new Set(names)]
+      provinces.value = regionCityGroups(tree)
   }
   catch {}
 }
@@ -421,18 +419,8 @@ onReachBottom(() => {
       mode="aspectFill"
       aria-hidden="true"
     />
-    <WeChatPageHeader title="泊之湾" art="wanwan" :show-back="false" :compact="compactHeader" overlay-only>
-      <template #action>
-        <button class="home-city-pill app-tap" aria-label="更换首页城市" :aria-expanded="cityPickerOpen" @tap="openCityPicker">
-          <view class="home-city-label">
-            <text class="truncate">{{ cityLabel }}</text>
-            <view class="i-carbon-chevron-down shrink-0 text-3" aria-hidden="true" />
-          </view>
-        </button>
-      </template>
-    </WeChatPageHeader>
-    <view class="home-header-slot">
-      <view class="home-header-content" :class="{ 'is-covered': compactHeader }">
+    <view class="home-header">
+      <view class="home-header-content">
         <image class="home-brand-mark" :src="rentalArt.wanwan" mode="aspectFit" aria-hidden="true" />
         <text class="brand-name">泊之湾</text>
         <button class="home-city-pill app-tap" aria-label="更换首页城市" :aria-expanded="cityPickerOpen" @tap="openCityPicker">
@@ -478,12 +466,6 @@ onReachBottom(() => {
             </picker>
           </view>
         </view>
-      </view>
-      <view v-if="hasFilters" class="active-filters">
-        <text class="min-w-0 flex-1 break-words">{{ [applied.recommended && '运营推荐', applied.propertyType && PROPERTY_TYPE_LABEL[applied.propertyType], applied.city, applied.keyword, applied.priceUnit === 'day' && '日租', applied.priceUnit === 'month' && '月租'].filter(Boolean).join(' · ') || '已筛选房源' }}</text>
-        <button class="reset-filter-button app-tap" @tap="clearFilters">
-          重置筛选
-        </button>
       </view>
       <view v-if="!loading && !error && items.length" class="result-summary" aria-live="polite">
         <text>为你找到</text><text class="result-count">{{ total }}</text><text>套房源</text>
@@ -596,6 +578,7 @@ onReachBottom(() => {
     <CityPickerOverlay
       :open="cityPickerOpen"
       :cities="cities"
+      :provinces="provinces"
       :current-city="applied.city"
       :history="cityHistory"
       :location-loading="locationLoading"
@@ -612,6 +595,7 @@ onReachBottom(() => {
   position: relative;
   box-sizing: border-box;
   overflow-x: hidden;
+  padding-top: var(--page-header-height);
   padding-bottom: 0;
   min-height: calc(100vh + env(safe-area-inset-bottom));
   min-height: calc(var(--app-viewport-height, 100vh) + env(safe-area-inset-bottom));
@@ -634,12 +618,15 @@ onReachBottom(() => {
   margin: 0 auto;
   padding: 0 16px calc(var(--app-page-bottom-safe) + 24px);
 }
-.home-header-slot {
-  position: relative;
-  z-index: 1;
+.home-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
   box-sizing: border-box;
   height: var(--page-header-height);
   padding-top: var(--page-status-bar-height);
+  background: #eaf3ff;
+  box-shadow: inset 0 -1px var(--app-border);
 }
 .home-header-content {
   display: flex;
@@ -653,9 +640,6 @@ onReachBottom(() => {
   /* #ifdef MP-WEIXIN */
   padding-right: var(--page-capsule-space);
   /* #endif */
-}
-.home-header-content.is-covered {
-  visibility: hidden;
 }
 .home-brand-mark {
   flex: 0 0 32px;
@@ -927,23 +911,6 @@ onReachBottom(() => {
   background: var(--app-surface-soft, #edf4ff);
   color: var(--app-ink, #0b1e50);
   font-size: 14px;
-}
-.active-filters {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 2px;
-  padding: 8px 2px;
-  color: var(--app-muted);
-  font-size: 12px;
-}
-.reset-filter-button {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 8px;
-  background: transparent;
-  color: var(--app-brand-blue);
-  font-size: 12px;
 }
 .result-summary {
   display: flex;

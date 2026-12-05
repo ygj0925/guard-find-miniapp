@@ -23,6 +23,7 @@ import { defineConfig, loadEnv } from 'vite'
 import ViteRestart from 'vite-plugin-restart'
 import openDevTools from './scripts/open-dev-tools'
 import vitePluginEruda from './scripts/vite-plugin-eruda'
+import { isNativeTabbar } from './src/tabbar/config'
 import { createCopyNativeResourcesPlugin } from './vite-plugins/copy-native-resources'
 import syncManifestPlugin from './vite-plugins/sync-manifest-plugins'
 
@@ -64,6 +65,8 @@ export default defineConfig(({ command, mode }) => {
 
   return defineConfig({
     envDir: './env', // 自定义env目录
+    // 仅在原生导航启用时打包它专用的本地图标。
+    publicDir: isNativeTabbar ? path.resolve('src/tabbar/native-public') : undefined,
     base: VITE_APP_PUBLIC_BASE,
     plugins: [
       // UniXXX 需要在 Uni 之前引入
