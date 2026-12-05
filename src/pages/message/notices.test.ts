@@ -36,7 +36,7 @@ it.each(['PROPERTY_LEASE', 'PROPERTY_BOOKING'])('opens the correct detail for %s
   mocks.get.mockResolvedValueOnce({ list: [{ ...notice, businessType: type }], total: 1 })
   mocks.post.mockRejectedValueOnce(new Error('offline'))
   await open()
-  await wrapper!.get('button').trigger('tap')
+  await wrapper!.get('button.notice-card').trigger('tap')
   await flushPromises()
   expect(uni.navigateTo).toHaveBeenCalledWith({ url: `/pages/property/${type === 'PROPERTY_LEASE' ? 'lease' : 'booking'}-detail?id=501` })
 })
@@ -55,7 +55,7 @@ it('hides private notifications on logout and ignores an old read response', asy
     resolve = done
   }))
   await open()
-  await wrapper!.get('button').trigger('tap')
+  await wrapper!.get('button.notice-card').trigger('tap')
   token.validToken = ''
   resolve()
   await flushPromises()

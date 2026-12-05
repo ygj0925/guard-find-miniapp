@@ -15,14 +15,14 @@ export type CustomTabBarItemBadge = number | 'dot'
 export interface CustomTabBarItem {
   text: string
   pagePath: RemoveLeadingSlashFromUnion<_LocationUrl>
-  /** 图标类型，不建议用 image 模式，因为需要配置 2 张图，更麻烦 */
+  /** 图标类型 */
   iconType: 'uiLib' | 'unocss' | 'iconfont' | 'image'
   /**
    * icon 的路径
    * - uiLib: wot-design-uni 图标的 icon prop
    * - unocss: unocss 图标的类名
    * - iconfont: iconfont 图标的类名
-   * - image: 图片的路径
+   * - image: 本地图片路径或 HTTPS URL
    */
   icon: string
   /** 选中态图标；未配置时继续使用 icon。image 传图片路径，unocss/iconfont 传图标类名。 */

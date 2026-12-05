@@ -43,7 +43,13 @@ function button(wrapper: ReturnType<typeof mount>, text: string) {
 async function render() {
   const wrapper = mount(IndexPage, {
     global: {
-      stubs: { 'scroll-view': { template: '<div><slot /></div>' }, 'picker': { template: '<div class="picker-stub"><slot /></div>' }, 'swiper': { template: '<div><slot /></div>' }, 'swiper-item': { template: '<div><slot /></div>' } },
+      stubs: {
+        'scroll-view': { template: '<div><slot /></div>' },
+        'picker': { template: '<div class="picker-stub"><slot /></div>' },
+        'swiper': { template: '<div><slot /></div>' },
+        'swiper-item': { template: '<div><slot /></div>' },
+        'wd-popup': { props: ['modelValue'], template: '<div v-if="modelValue"><slot /></div>' },
+      },
     },
   })
   state.load?.()
@@ -129,18 +135,24 @@ describe('首页搜索与分页', () => {
     wrapper.unmount()
   })
 
-  it('头部只保留固定标题，小字单独一行，滚动时标题保持不变', async () => {
+  it('首页滚动时切换成同款固定栏，筛选仍停在标题栏下方', async () => {
     const wrapper = await render()
-    const header = wrapper.get('.home-sticky-header')
-    expect(header.text()).toBe('泊之湾')
-    expect(header.find('button').exists()).toBe(false)
+    const header = wrapper.get('.home-header-content')
+    expect(header.get('.brand-name').text()).toBe('泊之湾')
+    expect(header.get('button[aria-label="更换首页城市"]').text()).toBe('不限城市')
     expect(header.find('.home-header-slogan').exists()).toBe(false)
     expect(wrapper.get('.home-content > .home-header-slogan').text()).toBe('投一处，安心住下。')
-    expect(header.classes()).not.toContain('is-scrolled')
+    expect(wrapper.find('.wechat-header').exists()).toBe(false)
     state.scroll?.({ scrollTop: 80 })
     await wrapper.vm.$nextTick()
-    expect(header.classes()).toContain('is-scrolled')
-    expect(header.text()).toBe('泊之湾')
+    expect(header.classes()).toContain('is-covered')
+    const compact = wrapper.get('.wechat-header')
+    expect(compact.get('.wechat-header-title').text()).toBe('泊之湾')
+    const city = compact.get('button[aria-label="更换首页城市"]')
+    expect(city.text()).toBe('不限城市')
+    await city.trigger('tap')
+    expect(city.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/wanwan\.png$/)
     expect(wrapper.get('.home-header-slogan').text()).toBe('投一处，安心住下。')
     expect(wrapper.get('.filter-slot').classes()).not.toContain('is-sticky')
     state.scroll?.({ scrollTop: 351 })
@@ -152,8 +164,9 @@ describe('首页搜索与分页', () => {
     expect(wrapper.get('.filter-area').classes()).toContain('is-sticky')
     state.scroll?.({ scrollTop: 0 })
     await wrapper.vm.$nextTick()
-    expect(header.classes()).not.toContain('is-scrolled')
-    expect(header.text()).toBe('泊之湾')
+    expect(wrapper.find('.wechat-header').exists()).toBe(false)
+    expect(header.classes()).not.toContain('is-covered')
+    expect(header.get('.brand-name').text()).toBe('泊之湾')
     expect(wrapper.get('.filter-slot').classes()).not.toContain('is-sticky')
     expect(wrapper.get('.filter-area').classes()).not.toContain('is-sticky')
     wrapper.unmount()
@@ -185,16 +198,41 @@ describe('首页搜索与分页', () => {
 
   it('组合筛选后重置所有条件与排序', async () => {
     const wrapper = await render()
+    await wrapper.get('.sort-picker').trigger('change', { detail: { value: 2 } })
     await wrapper.get('input[aria-label="房源关键词"]').setValue(' 泊之湾 ')
     await wrapper.get('[aria-label="筛选价格和租赁方式"]').trigger('tap')
     await wrapper.get('input[aria-label="城市筛选"]').setValue('上海')
     await wrapper.get('input[aria-label="最低价格"]').setValue('0')
-    await wrapper.get('.sort-picker').trigger('change', { detail: { value: 2 } })
+    await button(wrapper, '应用筛选').trigger('tap')
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, keyword: '泊之湾', city: '上海', minPrice: 0, sort: 'priceDesc' }))
-    await button(wrapper, '重置筛选').trigger('tap')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    await wrapper.get('[aria-label="筛选价格和租赁方式"]').trigger('tap')
+    const callsBeforeReset = state.fetch.mock.calls.length
+    await button(wrapper, '重置').trigger('tap')
+    expect(state.fetch).toHaveBeenCalledTimes(callsBeforeReset)
+    await button(wrapper, '应用筛选').trigger('tap')
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, keyword: undefined, city: undefined, minPrice: undefined, sort: 'newest' }))
+    wrapper.unmount()
+  })
+
+  it('筛选面板独立于筛选栏，关闭时放弃未应用的条件', async () => {
+    const wrapper = await render()
+    const trigger = wrapper.get('[aria-label="筛选价格和租赁方式"]')
+    await trigger.trigger('tap')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('.filter-slot').find('[role="dialog"]').exists()).toBe(false)
+    expect(uni.pageScrollTo).not.toHaveBeenCalled()
+    await wrapper.get('.filter-price-picker').trigger('change', { detail: { value: 1 } })
+    expect(wrapper.get('[aria-label="选择租售类型"]').text()).toBe('出租')
+    await wrapper.get('input[aria-label="城市筛选"]').setValue('上海')
+    expect(state.fetch).toHaveBeenCalledTimes(1)
+    await wrapper.get('[aria-label="关闭筛选"]').trigger('tap')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    await trigger.trigger('tap')
+    expect(wrapper.get('[aria-label="选择租售类型"]').text()).toBe('全部租售')
+    expect(wrapper.get<HTMLInputElement>('input[aria-label="城市筛选"]').element.value).toBe('')
     wrapper.unmount()
   })
 
@@ -240,6 +278,7 @@ describe('首页搜索与分页', () => {
     const wrapper = await render()
     await wrapper.get('[aria-label="筛选价格和租赁方式"]').trigger('tap')
     await wrapper.get('input[aria-label="最低价格"]').setValue('5000')
+    await button(wrapper, '应用筛选').trigger('tap')
     await button(wrapper, '民宿短租').trigger('tap')
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ rentalMode: 'short', priceUnit: 'day', priceType: 'rent', minPrice: undefined }))
@@ -262,13 +301,17 @@ describe('首页搜索与分页', () => {
     wrapper.unmount()
   })
 
-  it('未配置电话不给出假号码，运营加载失败可重试', async () => {
+  it('首页静默加载运营信息，主动咨询时可重试并反馈电话配置状态', async () => {
     state.home.mockRejectedValueOnce(new Error('network'))
     const wrapper = await render()
-    expect(wrapper.text()).toContain('运营信息加载失败')
-    await button(wrapper, '重试').trigger('tap')
-    await flushPromises()
+    expect(state.home).toHaveBeenCalledWith({ hideErrorToast: true })
+    expect(wrapper.text()).not.toContain('运营信息加载失败')
+    expect(wrapper.text()).toContain('房源1')
     await button(wrapper, '更多服务').trigger('tap')
+    await button(wrapper, '电话咨询').trigger('tap')
+    await flushPromises()
+    expect(state.home).toHaveBeenCalledTimes(2)
+    expect(uni.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: '咨询信息加载失败，请重试' }))
     await button(wrapper, '电话咨询').trigger('tap')
     expect(uni.showModal).toHaveBeenCalledWith(expect.objectContaining({ title: '电话暂未配置' }))
     expect(uni.makePhoneCall).not.toHaveBeenCalled()

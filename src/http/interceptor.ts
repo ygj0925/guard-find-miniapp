@@ -56,7 +56,7 @@ const httpInterceptor = {
       const persistedToken = uni.getStorageSync<string>(AUTH_TOKEN_STORAGE_KEY)
       const token = persistedToken || tokenStore.updateNowTime().validToken
 
-      if (token) {
+      if (token && !options.header.Authorization && !options.header.authorization) {
         options.header.Authorization = `Bearer ${token}`
       }
     }

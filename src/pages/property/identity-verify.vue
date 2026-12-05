@@ -4,7 +4,9 @@ import { fetchIdentityVerificationSession, fetchIdentityVerificationStatus } fro
 import { useTokenStore } from '@/store/token'
 import { toLoginPage } from '@/utils/toLoginPage'
 
-definePage({ style: { navigationBarTitleText: '实名认证' } })
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
+
+definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '实名认证' } })
 
 const tokenStore = useTokenStore()
 const sessionId = ref('')
@@ -82,6 +84,7 @@ onUnload(() => {
 
 <template>
   <view class="app-page">
+    <WeChatPageHeader art="contract" title="实名认证" />
     <view class="app-content py-5">
       <view v-if="!authenticated" class="app-panel p-5">
         <text>请先登录后完成实名认证</text>

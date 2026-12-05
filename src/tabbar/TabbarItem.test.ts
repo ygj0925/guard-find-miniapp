@@ -83,12 +83,23 @@ describe('tabbarItem', () => {
     expect(wrapper.find('.i-my-icons-home-filled').exists()).toBe(false)
   })
 
-  it('回顶部状态覆盖职位图标和文本', () => {
+  it.each([[0, 'active'], [1, 'inactive']])('图片图标显示对应状态（当前索引 %s）', (selectedIndex, state) => {
+    storeState.curIdx = selectedIndex
+    wrapper = mount(TabbarItem, {
+      props: {
+        item: { ...baseItem, iconType: 'image', icon: 'home-inactive.png', iconActive: 'home-active.png' },
+        index: 0,
+      },
+    })
+
+    expect(wrapper.get('image').attributes('src')).toBe(`home-${state}.png`)
+  })
+
+  it('回顶部状态覆盖图片和文本', () => {
     const item: CustomTabBarItem = {
       ...baseItem,
-      text: '职位',
-      pagePath: 'pages/index/index',
-      icon: 'i-carbon-task',
+      iconType: 'image',
+      icon: 'home-inactive.png',
     }
     storeState.backToTopPath = item.pagePath
 
@@ -98,15 +109,17 @@ describe('tabbarItem', () => {
 
     expect(wrapper.text()).toContain('回顶部')
     expect(wrapper.html()).toContain('i-carbon-up-to-top')
-    expect(wrapper.html()).not.toContain('i-carbon-task')
+    expect(wrapper.find('image').exists()).toBe(false)
   })
 
-  it('badge=dot 时渲染小红点（包含 rounded-full 样式）', () => {
+  it('badge=dot 时渲染无文字的未读红点', () => {
     const item: CustomTabBarItem = { ...baseItem, badge: 'dot' }
     wrapper = mount(TabbarItem, {
       props: { item, index: 0 },
     })
-    expect(wrapper.html()).toContain('rounded-full')
+    const dot = wrapper.get('.tabbar-badge-dot')
+    expect(dot.text()).toBe('')
+    expect(dot.attributes('aria-hidden')).toBe('true')
   })
 
   it('badge 为数字时渲染数字角标', () => {

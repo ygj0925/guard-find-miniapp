@@ -6,6 +6,7 @@ import { fetchCommunities, fetchMapProperties, fetchRegionSource } from '@/api/p
 import { fetchRegionTree } from '@/api/property'
 import { regionCityNames } from '@/utils/regions'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
+import { rentalArt } from '@/utils/rentalArt'
 
 definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '地图找房', backgroundColor: '#F5F7FF' } })
 const city = ref('')
@@ -31,6 +32,9 @@ const longitude = ref(121.4737)
 const selected = ref('')
 const mode = ref<'map' | 'list'>('map')
 const located = ref(false)
+const locating = ref(false)
+const locationError = ref('')
+const locationPermissionDenied = ref(false)
 let generation = 0
 let suggestGeneration = 0
 let disposed = false
@@ -104,19 +108,85 @@ function searchArea() {
     fail: () => uni.showToast({ title: '地图尚未就绪，请稍后重试', icon: 'none' }),
   })
 }
+function showLocationFailure({ errMsg }: { errMsg: string }) {
+  if (disposed)
+    return
+  if (import.meta.env.DEV)
+    console.warn('[地图找房] 定位接口失败', errMsg)
+
+  const reason = errMsg.toLowerCase()
+  if (/requiredprivateinfos|not declared|no permission to (?:use|call)|api scope is not allowed|api is banned/.test(reason)) {
+    locationError.value = '小程序的定位接口暂不可用，请手动选择城市。'
+  }
+  else if (reason.includes('privacy')) {
+    locationError.value = '请确认微信弹出的隐私保护指引后重试，也可手动选择城市。'
+  }
+  else {
+    // #ifdef MP-WEIXIN
+    if (typeof wx !== 'undefined') {
+      if (wx.getSystemSetting?.().locationEnabled === false || wx.getAppAuthorizeSetting?.().locationAuthorized === 'denied') {
+        locationError.value = '请在手机系统设置里开启定位，并允许微信访问位置。'
+        return
+      }
+      if (/auth deny|auth denied|authorize.*denied/.test(reason)) {
+        locationPermissionDenied.value = true
+        locationError.value = '未允许小程序使用位置，可前往设置授权或手动选择城市。'
+        return
+      }
+    }
+    // #endif
+    locationError.value = '暂时无法获取位置，可重试、选择城市或手动移动地图。'
+  }
+}
+
 function nearby() {
-  uni.getLocation({ type: 'gcj02', success: (point) => {
-    if (disposed)
-      return
-    latitude.value = point.latitude
-    longitude.value = point.longitude
-    located.value = true
-    const latSpan = 0.045
-    const lngSpan = 0.045 / Math.max(0.2, Math.cos(point.latitude * Math.PI / 180))
-    city.value = ''
-    exactCommunity.value = null
-    void search({ south: point.latitude - latSpan, north: point.latitude + latSpan, west: point.longitude - lngSpan, east: point.longitude + lngSpan }, false)
-  }, fail: () => uni.showToast({ title: '未获得定位，可选择城市或手动移动地图', icon: 'none' }) })
+  if (disposed || locating.value)
+    return
+  locating.value = true
+  locationError.value = ''
+  locationPermissionDenied.value = false
+  const options = {
+    type: 'gcj02' as const,
+    success: (point: { latitude: number, longitude: number }) => {
+      if (disposed)
+        return
+      latitude.value = point.latitude
+      longitude.value = point.longitude
+      located.value = true
+      const latSpan = 0.045
+      const lngSpan = 0.045 / Math.max(0.2, Math.cos(point.latitude * Math.PI / 180))
+      city.value = ''
+      exactCommunity.value = null
+      void search({ south: point.latitude - latSpan, north: point.latitude + latSpan, west: point.longitude - lngSpan, east: point.longitude + lngSpan }, false)
+    },
+    fail: showLocationFailure,
+    complete: () => { locating.value = false },
+  }
+
+  // #ifdef MP-WEIXIN
+  if (typeof wx !== 'undefined' && typeof wx.getLocation === 'function') {
+    wx.getLocation(options)
+    return
+  }
+  // #endif
+  if (typeof uni.getLocation === 'function') {
+    uni.getLocation(options)
+    return
+  }
+  locating.value = false
+  locationError.value = '当前设备不支持定位，请手动选择城市。'
+}
+
+function openLocationSettings() {
+  // #ifdef MP-WEIXIN
+  wx.openSetting({
+    success: ({ authSetting }) => {
+      if (authSetting['scope.userLocation'])
+        nearby()
+    },
+    fail: () => { locationError.value = '无法打开设置，可手动选择城市或稍后重试。' },
+  })
+  // #endif
 }
 function suggest() {
   exactCommunity.value = null
@@ -182,8 +252,8 @@ onUnload(() => {
 </script>
 
 <template>
-  <view class="map-page">
-    <WeChatPageHeader title="地图找房" subtitle="按位置发现附近房源" />
+  <view class="map-page app-page">
+    <WeChatPageHeader art="location" title="地图找房" subtitle="按位置发现附近房源" />
     <view class="search-panel">
       <view class="flex items-center gap-2">
         <picker :range="cityOptions" :value="Math.max(0, cityOptions.indexOf(city))" @change="changeCity">
@@ -219,14 +289,21 @@ onUnload(() => {
         </button>
       </view>
       <view class="mt-3 flex gap-2">
-        <button class="small-button" @tap="nearby">
-          我的附近
+        <button class="small-button map-nearby app-tap" :disabled="locating" :aria-busy="locating" @tap="nearby">
+          <image class="nearby-art" :src="rentalArt.location" mode="aspectFit" aria-hidden="true" />
+          {{ locating ? '正在定位…' : located ? '重新定位' : '我的附近' }}
         </button>
         <button class="small-button" @tap="mode = mode === 'map' ? 'list' : 'map'">
           {{ mode === 'map' ? '列表视图' : '地图视图' }}
         </button>
         <button v-if="mapEnabled && mode === 'map'" class="small-button" @tap="searchArea">
           搜索此区域
+        </button>
+      </view>
+      <view v-if="locationError" class="location-feedback" aria-live="polite">
+        <text>{{ locationError }}</text>
+        <button v-if="locationPermissionDenied" class="small-button app-tap" @tap="openLocationSettings">
+          打开定位设置
         </button>
       </view>
     </view>
@@ -271,9 +348,15 @@ onUnload(() => {
   padding: 0 12px;
   font-size: 14px;
 }
-.map-page .text-lg { font-size: 18px; }
-.map-page .text-sm { font-size: 14px; }
-.map-page .text-xs { font-size: 12px; }
+.map-page .text-lg {
+  font-size: 18px;
+}
+.map-page .text-sm {
+  font-size: 14px;
+}
+.map-page .text-xs {
+  font-size: 12px;
+}
 .price-range {
   display: flex;
   align-items: center;
@@ -293,7 +376,7 @@ onUnload(() => {
 .map-page {
   color: #1e3159;
   padding-bottom: env(safe-area-inset-bottom);
-  background: #f5f7ff;
+  background: var(--app-rental-background);
   min-height: 100vh;
 }
 .search-panel {
@@ -312,7 +395,7 @@ onUnload(() => {
 }
 .search-button {
   border-radius: 22px;
-  background: linear-gradient(135deg, #5360ff, #7892ff);
+  background: var(--app-brand-hero);
   color: white;
   margin: 0;
   padding: 0 12px;
@@ -329,8 +412,35 @@ onUnload(() => {
   background: #f6f8ff;
   color: #263d74;
 }
+.map-nearby {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-color: #cadefd;
+  background: #eaf3ff;
+  color: var(--app-brand-blue);
+}
+.nearby-art {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.location-feedback {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--app-surface-soft);
+  color: var(--app-ink-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
 .property-map {
-  width: 100%;
+  width: calc(100% - 24px);
+  margin: 0 12px;
   height: 44vh;
   min-height: 260px;
   border-radius: 28px;

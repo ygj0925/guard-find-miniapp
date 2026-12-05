@@ -10,6 +10,7 @@ definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '我的
 const tokenStore = useTokenStore()
 const authenticated = computed(() => Boolean(tokenStore.validToken))
 const items = ref<LeaseDetail[]>([])
+const billsView = ref(false)
 const loading = ref(false)
 const failed = ref(false)
 const failedMore = ref(false)
@@ -64,6 +65,9 @@ function open(id: string) {
   if (tokenStore.updateNowTime().validToken && /^[1-9]\d*$/.test(id))
     uni.navigateTo({ url: `/pages/property/lease-detail?id=${id}` })
 }
+onLoad((query) => {
+  billsView.value = query?.view === 'bills'
+})
 onShow(() => {
   visible = true
   void load()
@@ -94,16 +98,16 @@ watch(() => tokenStore.validToken, () => {
 
 <template>
   <view class="app-page">
-    <WeChatPageHeader title="我的租约" subtitle="合同签署、审阅与续租进度" />
+    <WeChatPageHeader art="contract" :title="billsView ? '我的账单' : '我的租约'" :subtitle="billsView ? '选择租约查看租金账单、交接记录与押金结算' : '合同签署、审阅与续租进度'" />
     <view class="app-content py-6">
       <view v-if="!authenticated" class="app-panel p-5">
-        <text class="block text-lg font-bold">登录后查看合同与续租进度</text>
-        <button class="mt-4 app-primary-button" @tap="toLoginPage">
+        <text class="block text-lg font-bold">{{ billsView ? '登录后查看租金账单' : '登录后查看合同与续租进度' }}</text>
+        <button class="app-primary-button mt-4" @tap="toLoginPage">
           去登录
         </button>
       </view>
       <template v-else>
-        <view class="mb-4 app-panel p-5">
+        <view v-if="!billsView" class="app-panel mb-4 p-5">
           <text class="block text-xl font-bold">合同与租期服务</text>
           <text class="mt-2 block text-sm text-app-muted">签署合同、申请续租和查看临期提醒。待签署合同需出租方与承租方分别确认。</text>
         </view>
@@ -112,7 +116,7 @@ watch(() => tokenStore.validToken, () => {
             {{ filter.label }}
           </button>
         </view>
-        <button v-for="item in items" :key="item.id" class="mb-4 app-panel w-full p-5 text-left" @tap="open(item.id)">
+        <button v-for="item in items" :key="item.id" class="app-panel mb-4 w-full p-5 text-left" @tap="open(item.id)">
           <text class="block font-bold">{{ item.title }}</text>
           <text class="mt-2 block text-brand-blue">{{ leaseStatusLabels[item.status] }}</text>
           <text class="mt-2 block">{{ item.propertyTitle }}</text>
@@ -122,7 +126,7 @@ watch(() => tokenStore.validToken, () => {
         </button>
         <view v-if="failed" class="app-panel p-5">
           <text>合同加载失败，请重试。</text>
-          <button class="mt-3 app-secondary-button" @tap="load(failedMore)">
+          <button class="app-secondary-button mt-3" @tap="load(failedMore)">
             重新加载
           </button>
         </view>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HomeBanner } from '@/api/propertyHome'
 import { computed, ref } from 'vue'
+import { rentalArt } from '@/utils/rentalArt'
 
 const props = defineProps<{ banners: HomeBanner[] }>()
 const emit = defineEmits<{ select: [banner: HomeBanner] }>()
@@ -22,8 +23,9 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
   <swiper class="banner-swiper" :indicator-dots="displayed.length > 1" indicator-color="#ffffff70" indicator-active-color="#ffffff" :circular="displayed.length > 1" :autoplay="displayed.length > 1" :interval="6000">
     <swiper-item v-for="banner in displayed" :key="banner.id">
       <button class="home-banner app-tap" :aria-label="banner.title" @tap="emit('select', banner)">
-        <image :src="banner.imageUrl && !failed.includes(banner.id) ? banner.imageUrl : '/static/images/home-banner.jpg'" mode="aspectFill" class="banner-image" aria-hidden="true" @error="failed.push(banner.id)" />
-        <view class="banner-shade" />
+        <image v-if="banner.imageUrl && !failed.includes(banner.id)" :src="banner.imageUrl" mode="aspectFill" class="banner-image" aria-hidden="true" @error="failed.push(banner.id)" />
+        <image v-else :src="rentalArt.building" mode="aspectFit" class="banner-art" aria-hidden="true" />
+        <view v-if="banner.imageUrl && !failed.includes(banner.id)" class="banner-shade" />
         <view class="banner-copy">
           <text class="banner-title">{{ banner.title }}</text>
           <text v-if="banner.subtitle" class="banner-subtitle">{{ banner.subtitle }}</text>
@@ -50,7 +52,7 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
   height: 100%;
   width: 100%;
   padding: 0;
-  background: #5366f6;
+  background: linear-gradient(112deg, #1252c8, #266dd5 65%, #bedbff 100%);
   border-radius: 20px;
   text-align: left;
 }
@@ -60,14 +62,21 @@ const displayed = computed<HomeBanner[]>(() => props.banners.length
   width: 100%;
   height: 100%;
 }
+.banner-art {
+  position: absolute;
+  top: -5%;
+  right: 0;
+  width: 48%;
+  height: 110%;
+}
 .banner-shade {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgba(50, 67, 220, 0.95) 0%,
-    rgba(62, 86, 228, 0.78) 42%,
-    rgba(62, 86, 228, 0.04) 100%
+    rgba(14, 59, 149, 0.96) 0%,
+    rgba(22, 81, 178, 0.78) 42%,
+    rgba(62, 131, 228, 0.04) 100%
   );
 }
 .banner-copy {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onPageScroll } from '@dcloudio/uni-app'
+import { rentalArt } from '@/utils/rentalArt'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 /**
  * 消息沟通页:会话列表(未读角标)+ 公寓管家固定入口。
@@ -9,6 +11,7 @@ import type { ImSocketEvent } from '@/utils/imSocket'
 import { computed } from 'vue'
 import { deleteConversation, fetchConversations, fetchSupportUnread } from '@/api/im'
 import { useTokenStore } from '@/store/token'
+import { useCompactPageHeader } from '@/hooks/usePageHeaderLayout'
 import { debounce } from '@/utils/debounce'
 import { disconnectImSocket, isImSocketConnected, subscribeImSocket } from '@/utils/imSocket'
 import { countUnread, setMessageBadge } from '@/utils/messageBadge'
@@ -17,6 +20,7 @@ import { toLoginPage } from '@/utils/toLoginPage'
 definePage({
   style: {
     navigationStyle: 'custom',
+    navigationBarTitleText: '消息',
     backgroundColor: '#F7F9FF',
     enablePullDownRefresh: true,
   },
@@ -28,6 +32,8 @@ const failedAvatars = ref<string[]>([])
 const loading = ref(false)
 const error = ref(false)
 const tokenStore = useTokenStore()
+const { compact: compactHeader, updateCompact } = useCompactPageHeader(16)
+onPageScroll(updateCompact)
 const isAuthenticated = computed(() => Boolean(tokenStore.validToken))
 let visible = false
 let version = 0
@@ -211,17 +217,15 @@ onPullDownRefresh(() => {
 </script>
 
 <template>
-  <view class="message-page pencil-page app-tab-page">
-    <WeChatPageHeader title="消息通知" subtitle="及时掌握房源动态与服务进展" :show-back="false" />
+  <view class="message-page app-tab-page">
+    <WeChatPageHeader art="chat" title="消息" subtitle="与管家和房源发布者沟通" :show-back="false" :compact="compactHeader" />
     <view class="message-content app-content pb-48rpx pt-0">
       <view v-if="!isAuthenticated" class="guest-state app-panel">
-        <view class="guest-icon" aria-hidden="true">
-          <view class="i-carbon-chat h-64rpx w-64rpx" />
-        </view>
+        <image class="message-guest-art" :src="rentalArt.wanwan" mode="aspectFit" aria-hidden="true" />
         <text class="guest-title">登录后查看消息</text>
         <text class="guest-copy">登录后可联系公寓管家、查看看房预约和服务通知。</text>
-        <button class="guest-login app-primary-button" aria-label="登录或注册" @tap="toLoginPage">
-          登录 / 注册
+        <button class="guest-login app-primary-button" @tap="toLoginPage">
+          手机号登录
         </button>
         <button class="guest-browse app-tap" @tap="goBrowse">
           先逛房源
@@ -237,7 +241,7 @@ onPullDownRefresh(() => {
             @tap="goSupport"
           >
             <view class="h-80rpx w-80rpx flex shrink-0 items-center justify-center text-brand-blue" aria-hidden="true">
-              <view class="i-carbon-headset h-64rpx w-64rpx" />
+              <image class="message-service-art" :src="rentalArt.chat" mode="aspectFit" aria-hidden="true" />
             </view>
             <view class="min-w-0 flex-1">
               <text class="block text-lg text-app-ink font-semibold leading-24px">公寓管家</text>
@@ -260,7 +264,7 @@ onPullDownRefresh(() => {
             @tap="goNotices"
           >
             <view class="h-80rpx w-80rpx flex shrink-0 items-center justify-center text-brand-blue" aria-hidden="true">
-              <view class="i-carbon-notification h-64rpx w-64rpx" />
+              <image class="message-service-art" :src="rentalArt.notice" mode="aspectFit" aria-hidden="true" />
             </view>
             <view class="min-w-0 flex-1">
               <text class="block text-lg text-app-ink font-semibold leading-24px">业务通知</text>
@@ -361,6 +365,16 @@ onPullDownRefresh(() => {
 </template>
 
 <style scoped>
+.message-service-art {
+  width: 52px;
+  height: 46px;
+  flex-shrink: 0;
+}
+.message-guest-art {
+  width: 82px;
+  height: 75px;
+}
+
 .message-page {
   box-sizing: border-box;
   min-height: calc(var(--app-viewport-height) + env(safe-area-inset-bottom));
@@ -375,16 +389,6 @@ onPullDownRefresh(() => {
   flex-direction: column;
   padding: 64rpx 40rpx 48rpx;
   text-align: center;
-}
-.guest-icon {
-  display: flex;
-  width: 128rpx;
-  height: 128rpx;
-  align-items: center;
-  justify-content: center;
-  border-radius: 40rpx;
-  background: #eaf2ff;
-  color: #3569df;
 }
 .guest-title {
   margin-top: 32rpx;

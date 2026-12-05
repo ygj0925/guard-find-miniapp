@@ -1,16 +1,16 @@
 /**
  * 登录与用户接口(guard-find-backend /miniapp/auth)。
- * 仅支持微信小程序一键登录:wx.login 的 code 换 token。
+ * 手机号快捷登录同时提交微信会话凭证与手机号授权凭证。
  */
 import type { IAuthLoginRes, IUserInfoRes } from './types/login'
 import type { CustomRequestOptions } from '@/http/types'
 import { http } from '@/http/http'
 
 /** 微信小程序一键登录(authType=WECHAT,未注册自动建档) */
-export function wechatMiniappLogin(code: string) {
+export function wechatMiniappLogin(code: string, phoneCode: string) {
   return http.post<IAuthLoginRes>(
     '/miniapp/auth/login',
-    { authType: 'WECHAT', code },
+    { authType: 'WECHAT', code, phoneCode },
     undefined,
     undefined,
     { skipAuth: true, hideErrorToast: true },

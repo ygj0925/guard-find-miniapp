@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import BookingsPage from './bookings.vue'
+import BookingsPage from './components/PropertyBookingView.vue'
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -10,14 +10,20 @@ const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   hasLogin: true,
 }))
+const mockSession = ref('session-a')
 vi.mock('@/api/property', () => ({
   createBooking: mocks.create,
   fetchPropertyDetail: mocks.detail,
   fetchBookings: mocks.bookings,
   changeBookingStatus: vi.fn(),
 }))
+const testTokenStore = {
+  get hasLogin() { return mocks.hasLogin },
+  get validToken() { return mocks.hasLogin ? mockSession.value : '' },
+  updateNowTime() { return this },
+}
 vi.mock('@/store/token', () => ({
-  useTokenStore: () => ({ updateNowTime: () => ({ hasLogin: mocks.hasLogin }) }),
+  useTokenStore: () => testTokenStore,
 }))
 vi.mock('@/utils/toLoginPage', () => ({ toLoginPage: mocks.login }))
 
@@ -47,20 +53,14 @@ beforeEach(() => {
   mocks.bookings.mockReset().mockResolvedValue({ list: [], total: 0 })
   mocks.login.mockReset()
   mocks.hasLogin = true
-  load = undefined
-  show = undefined
-  vi.stubGlobal('definePage', vi.fn())
-  // 此页面依赖构建时自动导入，Vitest 中显式提供 Vue 和页面生命周期。
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('onLoad', (callback: typeof load) => {
-    load = callback
-  })
-  vi.stubGlobal('onShow', (callback: typeof show) => {
-    show = callback
-  })
-  vi.stubGlobal('onUnload', vi.fn())
-  vi.stubGlobal('onReachBottom', vi.fn())
+  mockSession.value = 'session-a'
+  let activation = 0
+  load = (query) => {
+    void wrapper?.setProps({ propertyId: query.propertyId, initialRole: query.role })
+  }
+  show = () => {
+    void wrapper?.setProps({ activation: ++activation })
+  }
   vi.stubGlobal('uni', { ...uni, setNavigationBarTitle: vi.fn() })
 })
 
@@ -199,6 +199,12 @@ describe('预约提交状态与导航', () => {
     expect(mocks.login).not.toHaveBeenCalled()
     expect(mocks.bookings).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('登录后查看预约')
+    expect(wrapper.get('.wechat-hero-title').text()).toBe('看房预约')
+    expect(wrapper.get('.wechat-hero-art').attributes('src')).toMatch(/\/3d\/calendar\.png$/)
+    await wrapper.setProps({ compact: true })
+    expect(wrapper.get('.wechat-header').text()).toBe('看房预约')
+    expect(wrapper.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/calendar\.png$/)
+    expect(wrapper.get('.wechat-hero-inner').classes()).toContain('is-covered')
     expect(wrapper.text()).not.toContain('收到的预约')
     await wrapper.findAll('button').find(item => item.text() === '去登录')!.trigger('tap')
     expect(mocks.login).toHaveBeenCalledOnce()
@@ -241,6 +247,33 @@ describe('预约提交状态与导航', () => {
     expect(wrapper.text()).not.toContain(record.propertyTitle)
     expect(wrapper.text()).toContain('登录后查看预约')
     expect(mocks.login).not.toHaveBeenCalled()
+  })
+
+  it('从一个已登录账号切换到另一个时不显示旧预约或接收迟到结果', async () => {
+    const previousBooking = { id: 'old', propertyTitle: '旧账号预约', status: 1 }
+    const nextBooking = { id: 'new', propertyTitle: '新账号预约', status: 2 }
+    mocks.bookings.mockResolvedValueOnce({ list: [previousBooking], total: 1 })
+    wrapper = mount(BookingsPage, { global: { stubs: { picker: true } } })
+    load?.({})
+    show?.()
+    await flushPromises()
+    expect(wrapper.text()).toContain('旧账号预约')
+
+    let resolveOld!: (value: unknown) => void
+    mocks.bookings.mockReturnValueOnce(new Promise((resolve) => {
+      resolveOld = resolve
+    }))
+    show?.()
+    mockSession.value = 'session-b'
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('旧账号预约')
+
+    mocks.bookings.mockResolvedValueOnce({ list: [nextBooking], total: 1 })
+    show?.()
+    resolveOld({ list: [previousBooking], total: 1 })
+    await flushPromises()
+    expect(wrapper.text()).toContain('新账号预约')
+    expect(wrapper.text()).not.toContain('旧账号预约')
   })
 
   it.each([

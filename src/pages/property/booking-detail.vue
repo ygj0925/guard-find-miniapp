@@ -102,7 +102,7 @@ function openProperty() { if (data.value) uni.navigateTo({ url: `/pages/property
 </script>
 
 <template>
-  <view class="app-page"><WeChatPageHeader title="预约详情" subtitle="看房安排与接待信息" /><view class="app-content py-6">
+  <view class="app-page"><WeChatPageHeader art="calendar" title="预约详情" subtitle="看房安排与接待信息" /><view class="app-content py-6">
   <view v-if="loading" class="app-panel p-6">正在加载预约…</view>
   <view v-else-if="failed" class="app-panel p-6"><text>预约加载失败或已无权访问</text><button class="app-secondary-button mt-4" @tap="load">重新加载</button></view>
   <template v-else-if="data">

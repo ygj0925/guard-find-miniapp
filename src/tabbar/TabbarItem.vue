@@ -22,29 +22,23 @@ function getIconByIndex(index: number, item: CustomTabBarItem) {
 </script>
 
 <template>
-  <view class="tabbar-item relative flex flex-col items-center justify-center" :class="tabbarStore.curIdx === index ? 'tabbar-item-active' : ''">
+  <view class="tabbar-item relative flex flex-col items-center justify-center">
     <template v-if="item.iconType === 'uiLib'" />
 
-    <template v-if="item.iconType === 'unocss' || item.iconType === 'iconfont'">
+    <template v-if="showBackToTop || item.iconType === 'unocss' || item.iconType === 'iconfont'">
       <view class="leading-none" :class="[showBackToTop ? 'i-carbon-up-to-top' : getIconByIndex(index, item), isBulge ? 'text-7xl' : 'text-xl']" />
     </template>
 
-    <template v-if="item.iconType === 'image'">
-      <image :src="getIconByIndex(index, item)" mode="scaleToFill" :class="isBulge ? 'h-116px w-116px' : 'h-24px w-24px'" />
+    <template v-else-if="item.iconType === 'image'">
+      <image :src="getIconByIndex(index, item)" mode="aspectFit" :class="isBulge ? 'h-116px w-116px' : 'h-24px w-24px'" aria-hidden="true" />
     </template>
 
     <view v-if="!isBulge" class="mt-0.5 text-xs">
       {{ displayText }}
     </view>
-    <view v-if="item.badge">
-      <template v-if="item.badge === 'dot'">
-        <view class="absolute right-0 top-0 h-2 w-2 rounded-full bg-#f56c6c" />
-      </template>
-      <template v-else>
-        <view class="absolute top-0 box-border h-5 min-w-5 center rounded-full bg-#f56c6c px-1 text-center text-xs text-white -right-3">
-          {{ item.badge > 99 ? '99+' : item.badge }}
-        </view>
-      </template>
+    <view v-if="item.badge === 'dot'" class="tabbar-badge tabbar-badge-dot" aria-hidden="true" />
+    <view v-else-if="item.badge && item.badge > 0" class="tabbar-badge" aria-hidden="true">
+      {{ item.badge > 99 ? '99+' : item.badge }}
     </view>
   </view>
 </template>
@@ -53,11 +47,28 @@ function getIconByIndex(index: number, item: CustomTabBarItem) {
 .tabbar-item {
   min-width: 64px;
   min-height: 46px;
-  border-radius: 18px;
   padding: 2px 12px;
 }
-.tabbar-item-active {
-  background: #edf1ff;
-  box-shadow: inset 0 -3px 0 #5366f6;
+.tabbar-badge {
+  position: absolute;
+  top: 1px;
+  left: calc(50% + 7px);
+  box-sizing: border-box;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 100px;
+  background: #d84655;
+  color: white;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tabbar-badge-dot {
+  min-width: 7px;
+  height: 7px;
+  padding: 0;
 }
 </style>

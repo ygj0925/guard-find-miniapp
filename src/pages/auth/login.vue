@@ -1,79 +1,99 @@
 <script setup lang="ts">
-import { fetchOpsSettings,acceptPolicy } from '@/api/operations'
-/**
- * 登录页:仅支持微信小程序一键登录(wx.login code → 服务端换 token)。
- */
+import { onPageScroll, onUnload } from '@dcloudio/uni-app'
+import { ref } from 'vue'
 import { wechatMiniappLogin } from '@/api/login'
+import { acceptPolicy, fetchOpsSettings } from '@/api/operations'
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
+import { useCompactPageHeader, usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
 import { useTokenStore } from '@/store/token'
+import { rentalArt } from '@/utils/rentalArt'
 
 definePage({
   excludeLoginPath: true,
   style: {
     navigationStyle: 'custom',
-    navigationBarBackgroundColor: '#F7F9FF',
-    navigationBarTextStyle: 'black',
-    navigationBarTitleText: '上海泊之湾公寓',
-    backgroundColor: '#F7F9FF',
+    navigationBarTitleText: '手机号快捷登录',
+    backgroundColor: '#e9f2ff',
   },
 })
 
+const { headerStyle } = usePageHeaderLayout()
+const { compact: compactHeader, updateCompact } = useCompactPageHeader()
+onPageScroll(updateCompact)
 const tokenStore = useTokenStore()
-const appName = import.meta.env.VITE_APP_TITLE
 const loading = ref(false)
 const agreed = ref(false)
+const error = ref('')
+let active = true
+onUnload(() => {
+  active = false
+})
 
 function skipLogin() {
   uni.switchTab({ url: '/pages/index/index' })
 }
 
 function openAgreement(type: 'user' | 'privacy') {
-  uni.navigateTo({ url: `/pages/agreement/index?type=${type}` })
+  if (!loading.value)
+    uni.navigateTo({ url: `/pages/agreement/index?type=${type}` })
 }
 
-async function ensureAgreed(): Promise<boolean> {
-  if (agreed.value)
-    return true
-  const { confirm } = await uni.showModal({
-    title: '用户协议与隐私政策',
-    content: '登录前请阅读并同意《用户协议》和《隐私政策》。',
-    confirmText: '同意并登录',
-    cancelText: '暂不登录',
-    confirmColor: '#3569DF',
-  })
-  if (confirm)
-    agreed.value = true
-  return confirm
+function toggleAgreement() {
+  agreed.value = !agreed.value
+  error.value = ''
 }
 
-async function onWxLogin() {
-  if (loading.value || !(await ensureAgreed()))
+function prepareLogin() {
+  if (!agreed.value) {
+    error.value = '请先阅读并勾选用户协议与隐私政策。'
     return
-  loading.value = true
-  try {
-    // #ifdef MP-WEIXIN
-    const code = await new Promise<string>((resolve, reject) => {
-      uni.login({
-        provider: 'weixin',
-        success: response => response.code ? resolve(response.code) : reject(new Error('微信未返回登录凭证')),
-        fail: (error: any) => reject(new Error(error?.errMsg || '微信授权失败,请重试')),
-      })
-    })
-    const policy = await fetchOpsSettings()
-    const resp = await wechatMiniappLogin(code)
-    tokenStore.setTokenInfo(resp)
-    if(policy.policiesPublished){
-      try{await acceptPolicy(policy.policyVersion)}catch(failure){await tokenStore.clearLoginState();throw failure}
-    }
-    uni.showToast({ title: '登录成功', icon: 'success' })
-    setTimeout(() => uni.switchTab({ url: '/pages/index/index' }), 600)
-    // #endif
-    // #ifndef MP-WEIXIN
-    uni.showToast({ title: '请在微信小程序中使用微信登录', icon: 'none' })
-    // #endif
   }
-  catch (error) {
-    const message = error instanceof Error ? error.message : '登录失败,请稍后再试'
-    uni.showToast({ title: message, icon: 'none' })
+  // #ifndef MP-WEIXIN
+  error.value = '请在微信小程序中授权手机号登录。'
+  // #endif
+}
+
+function requestSessionCode() {
+  return new Promise<string>((resolve, reject) => {
+    uni.login({
+      provider: 'weixin',
+      success: ({ code }) => code ? resolve(code) : reject(new Error('微信未返回登录凭证，请重试')),
+      fail: () => reject(new Error('获取微信登录凭证失败，请重试')),
+    })
+  })
+}
+
+async function loginWithPhone(event: { detail?: { code?: string } }) {
+  if (!agreed.value || loading.value)
+    return
+  const phoneCode = event.detail?.code
+  if (!phoneCode) {
+    error.value = '手机号未授权，请重新点击授权。'
+    return
+  }
+  loading.value = true
+  error.value = ''
+  try {
+    const [code, policy] = await Promise.all([requestSessionCode(), fetchOpsSettings()])
+    if (!active)
+      return
+    const session = await wechatMiniappLogin(code, phoneCode)
+    if (!active)
+      return
+    if (policy.policiesPublished)
+      await acceptPolicy(policy.policyVersion, session.token)
+    if (!active)
+      return
+    tokenStore.setTokenInfo(session)
+    uni.showToast({ title: '登录成功', icon: 'success' })
+    if (getCurrentPages().length > 1)
+      uni.navigateBack({ fail: skipLogin })
+    else
+      skipLogin()
+  }
+  catch (failure) {
+    if (active)
+      error.value = failure instanceof Error ? failure.message : '登录失败，请稍后再试。'
   }
   finally {
     loading.value = false
@@ -82,125 +102,156 @@ async function onWxLogin() {
 </script>
 
 <template>
-  <view class="pencil-page login-page">
-    <view class="login-brand">
-      <text class="pencil-title">泊之湾</text><text class="pencil-subtitle">找一处，安心住下。</text>
-    </view>
-    <view class="login-heading">
-      <text class="login-title">欢迎登录</text><text class="pencil-subtitle">登录后享受更完整的租住服务</text>
-    </view>
-    <view class="login-card">
-      <view class="login-symbol" aria-hidden="true">
-        <view class="i-carbon-chat h-56rpx w-56rpx" />
+  <view class="login-page app-page" :style="headerStyle">
+    <WeChatPageHeader title="手机号快捷登录" art="wanwan" :show-back="false" :compact="compactHeader" overlay-only />
+    <view class="login-inner">
+      <text class="login-brand">泊之湾</text>
+      <image class="login-mascot" :src="rentalArt.wanwan" mode="aspectFit" aria-hidden="true" />
+      <view class="login-copy">
+        <text class="login-title">手机号快捷登录</text>
+        <text class="login-subtitle">授权微信手机号，登录泊之湾</text>
       </view>
-      <text class="login-card-title">微信快捷登录</text><text class="login-card-copy">{{ appName }}</text>
-      <text class="login-card-copy">收藏心仪房源，预约看房，随时联系管家</text>
-      <button class="pencil-primary login-submit" :disabled="loading" :loading="loading" @tap="onWxLogin">
-        {{ loading ? '登录中…' : '微信一键登录' }}
+
+      <!-- #ifdef MP-WEIXIN -->
+      <button
+        class="app-tap login-submit"
+        :open-type="agreed ? 'getPhoneNumber' : undefined"
+        :disabled="loading"
+        :loading="loading"
+        @tap="prepareLogin"
+        @getphonenumber="loginWithPhone"
+      >
+        {{ loading ? '正在登录…' : '授权手机号登录' }}
+        <view v-if="!loading" class="i-carbon-arrow-right h-5 w-5 shrink-0" aria-hidden="true" />
       </button>
+      <!-- #endif -->
+      <!-- #ifndef MP-WEIXIN -->
+      <button class="app-tap login-submit" @tap="prepareLogin">
+        授权手机号登录
+      </button>
+      <!-- #endif -->
+
       <view class="login-agreement">
-        <button class="app-tap agreement-check" role="checkbox" :aria-checked="agreed" aria-label="我已阅读并同意用户协议和隐私政策" @tap="agreed = !agreed">
-          <view class="h-32rpx w-32rpx" :class="agreed ? 'i-carbon-checkbox-checked-filled' : 'i-carbon-checkbox'" />
-        </button><view><text @tap="agreed = !agreed">我已阅读并同意</text><text class="agreement-link" @tap="openAgreement('user')">《用户协议》</text><text>和</text><text class="agreement-link" @tap="openAgreement('privacy')">《隐私政策》</text></view>
+        <button
+          class="app-tap agreement-check"
+          role="checkbox"
+          :aria-checked="agreed"
+          :disabled="loading"
+          aria-label="我已阅读并同意用户协议和隐私政策"
+          @tap="toggleAgreement"
+        >
+          <view class="h-5 w-5" :class="agreed ? 'i-carbon-checkbox-checked-filled' : 'i-carbon-checkbox'" />
+        </button>
+        <view>
+          <text>我已阅读并同意</text>
+          <text class="agreement-link" @tap="openAgreement('user')">《用户协议》</text>
+          <text>和</text>
+          <text class="agreement-link" @tap="openAgreement('privacy')">《隐私政策》</text>
+        </view>
       </view>
-      <text class="login-note">未注册的微信将自动创建账号</text>
+      <text v-if="error" class="login-error" role="alert">{{ error }}</text>
+      <button class="app-tap login-guest" :disabled="loading" @tap="skipLogin">
+        暂不登录
+        <view class="i-carbon-arrow-right h-4 w-4" aria-hidden="true" />
+      </button>
     </view>
-    <button class="app-tap login-guest" @tap="skipLogin">
-      暂不登录 ›
-    </button>
   </view>
 </template>
 
 <style scoped>
 .login-page {
-  padding: calc(var(--status-bar-height, 0px) + 52rpx) 38rpx 80rpx;
+  min-height: var(--app-viewport-height);
+  padding: max(74rpx, var(--page-status-bar-height)) 36rpx calc(48rpx + env(safe-area-inset-bottom));
 }
-.login-brand,
-.login-heading {
-  padding: 0 7rpx;
+.login-inner {
+  max-width: 460px;
+  margin: 0 auto;
 }
-.login-heading {
-  margin-top: 106rpx;
+.login-brand {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 750;
+  line-height: 48rpx;
+}
+.login-mascot {
+  display: block;
+  width: 360rpx;
+  max-width: 100%;
+  height: 352rpx;
+  margin: 30rpx auto 13rpx;
 }
 .login-title {
   display: block;
-  color: #1e2c50;
-  font-size: 49rpx;
-  font-weight: 700;
-  line-height: 64rpx;
+  color: var(--app-ink);
+  font-size: 48rpx;
+  font-weight: 750;
+  line-height: 1.22;
 }
-.login-card {
-  margin-top: 48rpx;
-  padding: 52rpx 38rpx 34rpx;
-  border-radius: 38rpx;
-  background: white;
-  box-shadow: 0 6rpx 19rpx #c6d2ea55;
-  text-align: center;
+.login-subtitle {
+  display: block;
+  margin-top: 12rpx;
+  color: var(--app-ink-soft);
+  font-size: 27rpx;
+  line-height: 1.5;
 }
-.login-symbol {
+.login-submit {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 104rpx;
-  height: 104rpx;
-  margin: 0 auto 24rpx;
-  border-radius: 30rpx;
-  color: #3569df;
-  background: #e8f0ff;
-}
-.login-card-title {
-  display: block;
-  color: #26365e;
-  font-size: 32rpx;
-  font-weight: 600;
-}
-.login-card-copy {
-  display: block;
-  margin-top: 16rpx;
-  color: #7b88a4;
-  font-size: 24rpx;
-  line-height: 38rpx;
-}
-.login-submit {
   width: 100%;
-  margin-top: 38rpx;
+  min-height: 50px;
+  gap: 12rpx;
+  margin: 46rpx 0 0;
+  padding: 12rpx 20rpx;
+  border: 0;
+  border-radius: 100rpx;
+  background: var(--app-brand-hero);
+  color: #fff;
+  font-size: max(15px, 28rpx);
+  font-weight: 700;
+  white-space: nowrap;
 }
 .login-agreement {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin-top: 16rpx;
-  color: #8d9ab2;
-  font-size: 21rpx;
-  line-height: 34rpx;
-  text-align: left;
+  gap: 4rpx;
+  margin-top: 18rpx;
+  color: var(--app-ink-soft);
+  font-size: max(12px, 22rpx);
+  line-height: 1.65;
 }
 .agreement-check {
   display: flex;
-  flex-shrink: 0;
+  flex: 0 0 44px;
   align-items: center;
   justify-content: center;
-  min-width: 82rpx;
-  min-height: 82rpx;
+  min-height: 44px;
   padding: 0;
+  border: 0;
   background: transparent;
-  color: #3569df;
+  color: var(--app-brand-blue);
 }
 .agreement-link {
-  color: #3962c7;
+  color: var(--app-brand-blue);
+  font-weight: 600;
 }
-.login-note {
+.login-error {
   display: block;
-  margin-top: 12rpx;
-  color: #8d9ab2;
-  font-size: 21rpx;
+  margin: 8rpx 6rpx 0;
+  color: #a82b3e;
+  font-size: 13px;
+  line-height: 1.5;
 }
 .login-guest {
-  margin: 40rpx auto 0;
-  min-height: 88rpx;
-  padding: 20rpx 30rpx;
+  display: inline-flex;
+  align-items: center;
+  gap: 7rpx;
+  min-height: 44px;
+  margin: 24rpx 0 0;
+  padding: 0 5rpx;
+  border: 0;
   background: transparent;
-  color: #58709e;
-  font-size: 25rpx;
+  color: var(--app-ink-soft);
+  font-size: 14px;
 }
 </style>

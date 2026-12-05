@@ -4,7 +4,9 @@ import { http } from '@/http/http'
 import { useTokenStore } from '@/store/token'
 import { toLoginPage } from '@/utils/toLoginPage'
 
-definePage({ style: { navigationBarTitleText: '业务通知', enablePullDownRefresh: true } })
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
+
+definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '业务通知', enablePullDownRefresh: true } })
 interface Notice { id: string | number, businessType: string, businessId: string | number, title: string, content: string, isRead: number }
 const tokenStore = useTokenStore()
 const authenticated = computed(() => Boolean(tokenStore.validToken))
@@ -104,14 +106,16 @@ async function open(item: Notice) {
 </script>
 
 <template>
-  <view class="min-h-full bg-#F7F8FA p-4">
+  <view class="app-page">
+    <WeChatPageHeader art="notice" title="业务通知" />
+    <view class="app-content py-5">
     <view v-if="!authenticated" class="app-panel p-5">
       <text>登录后查看业务通知</text><button class="mt-4 app-primary-button" @tap="toLoginPage">
         去登录
       </button>
     </view>
     <template v-else>
-      <button v-for="item in items" :key="item.id" class="mb-3 w-full rounded-xl bg-white p-4 text-left" @tap="open(item)">
+      <button v-for="item in items" :key="item.id" class="notice-card app-panel app-tap mb-3 w-full p-4 text-left" @tap="open(item)">
         <text class="block font-bold">{{ item.isRead ? '' : '• ' }}{{ item.title }}</text><text class="mt-2 block text-sm">{{ item.content }}</text>
       </button>
       <view v-if="failed" class="app-panel p-5">
@@ -129,5 +133,6 @@ async function open(item: Notice) {
         加载更多
       </button>
     </template>
+    </view>
   </view>
 </template>

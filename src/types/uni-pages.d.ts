@@ -15,6 +15,7 @@ type _LocationUrl =
   "/pages/message/support" |
   "/pages/property/activities" |
   "/pages/property/booking-detail" |
+  "/pages/property/booking-form" |
   "/pages/property/bookings" |
   "/pages/property/detail" |
   "/pages/property/edit" |

@@ -11,6 +11,7 @@ import {
 import { getUserInfo } from '@/api/login'
 import { fetchSupportContext } from '@/api/operations'
 import { fetchLease } from '@/api/leases'
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 import { useTokenStore } from '@/store/token'
 import { createChatSync } from '@/utils/chatSync'
 import { disconnectImSocket, isImSocketConnected, subscribeImSocket } from '@/utils/imSocket'
@@ -18,11 +19,14 @@ import { toLoginPage } from '@/utils/toLoginPage'
 
 definePage({
   style: {
+    navigationStyle: 'custom',
     navigationBarTitleText: '聊天',
     backgroundColor: '#F7F8FA',
   },
 })
 
+const chatTitle = ref('聊天')
+const scrollAnchor = ref('')
 const state = reactive<ChatState>({
   convId: '',
   myUserId: '',
@@ -54,10 +58,15 @@ const sync = createChatSync(state, route, {
   connected: isImSocketConnected,
   login: toLoginPage,
   error: title => uni.showToast({ title, icon: 'none' }),
-  scroll: valid => nextTick(() => {
+  scroll: async (valid) => {
+    await nextTick()
+    if (!valid())
+      return
+    scrollAnchor.value = ''
+    await nextTick()
     if (valid())
-      uni.pageScrollTo({ scrollTop: 999999, duration: 120 })
-  }),
+      scrollAnchor.value = 'chat-scroll-end'
+  },
 })
 
 onLoad((query) => {
@@ -65,8 +74,7 @@ onLoad((query) => {
   route.support = query?.mode === 'support'
   route.convId = String(query?.convId || '')
   route.peerId = String(query?.peerId || '')
-  const title = route.support ? '公寓管家' : query?.peerName ? decodeURIComponent(query.peerName) : '对方'
-  uni.setNavigationBarTitle({ title })
+  chatTitle.value = route.support ? '公寓管家' : query?.peerName ? decodeURIComponent(query.peerName) : '对方'
 })
 watch(() => tokenStore.validToken, (token) => {
   contextGeneration++
@@ -128,67 +136,71 @@ function formatTime(value?: string) {
 </script>
 
 <template>
-  <view class="min-h-full bg-#F7F8FA pb-24">
-    <view v-if="contextLease" class="app-panel mb-4 p-4">
-      <text class="text-sm text-app-muted">正在咨询的合同</text><button class="app-tap mt-2 text-brand-blue" @tap="openContract">
-        {{ contextLease.title }} · {{ contextLease.id }}
-      </button>
-    </view>
-    <view v-if="contextProperty" class="app-panel mb-4 p-4">
-      <text class="text-sm text-app-muted">最近咨询房源</text><button class="app-tap mt-2 text-brand-blue" @tap="openContext">
-        {{ contextProperty.title }}
-      </button>
-    </view>
-    <view v-if="messages.length" class="px-3 pt-3">
-      <view
-        v-for="item in messages"
-        :key="item.id"
-        class="mb-3 flex"
-        :class="fromPeer(item) ? 'justify-start' : 'justify-end'"
-      >
+  <view class="chat-page app-page">
+    <WeChatPageHeader art="chat" :title="chatTitle" />
+    <scroll-view class="chat-scroll" scroll-y :scroll-into-view="scrollAnchor">
+      <view v-if="contextLease" class="app-panel mb-4 p-4">
+        <text class="text-sm text-app-muted">正在咨询的合同</text><button class="app-tap mt-2 text-brand-blue" @tap="openContract">
+          {{ contextLease.title }} · {{ contextLease.id }}
+        </button>
+      </view>
+      <view v-if="contextProperty" class="app-panel mb-4 p-4">
+        <text class="text-sm text-app-muted">最近咨询房源</text><button class="app-tap mt-2 text-brand-blue" @tap="openContext">
+          {{ contextProperty.title }}
+        </button>
+      </view>
+      <view v-if="messages.length" class="px-3 pt-3">
         <view
-          class="max-w-70% rounded-2xl px-3 py-2"
-          :class="
-            fromPeer(item)
-              ? 'border border-solid border-#EBEEF5 bg-white'
-              : 'bg-#1677FF'
-          "
+          v-for="item in messages"
+          :key="item.id"
+          class="mb-3 flex"
+          :class="fromPeer(item) ? 'justify-start' : 'justify-end'"
         >
-          <text
-            class="block break-all text-sm leading-6"
-            :class="fromPeer(item) ? 'text-#303133' : 'text-white'"
+          <view
+            class="max-w-70% rounded-2xl px-3 py-2"
+            :class="
+              fromPeer(item)
+                ? 'border border-solid border-#EBEEF5 bg-white'
+                : 'bg-#1677FF'
+            "
           >
-            {{ item.content }}
-          </text>
-          <text
-            v-if="formatTime(item.createTime)"
-            class="mt-1 block text-right text-xs"
-            :class="fromPeer(item) ? 'text-#C0C4CC' : 'text-white/70'"
-          >
-            {{ formatTime(item.createTime) }}
-          </text>
+            <text
+              class="block break-all text-sm leading-6"
+              :class="fromPeer(item) ? 'text-#303133' : 'text-white'"
+            >
+              {{ item.content }}
+            </text>
+            <text
+              v-if="formatTime(item.createTime)"
+              class="mt-1 block text-right text-xs"
+              :class="fromPeer(item) ? 'text-#C0C4CC' : 'text-white/70'"
+            >
+              {{ formatTime(item.createTime) }}
+            </text>
+          </view>
         </view>
       </view>
-    </view>
-    <view v-else class="py-20 text-center text-sm text-#909399">
-      还没有消息,说点什么吧
-    </view>
+      <view v-else class="py-20 text-center text-sm text-#909399">
+        还没有消息,说点什么吧
+      </view>
+      <view id="chat-scroll-end" class="chat-scroll-end" />
+    </scroll-view>
 
     <!-- 输入条 -->
     <view
-      class="fixed inset-x-0 bottom-0 flex items-center gap-2 border-t border-#F0F0F0 border-solid bg-white px-3 py-2 pb-6"
+      class="chat-composer flex shrink-0 items-center gap-2 border-t border-app-border border-solid bg-white px-3 pt-2"
     >
       <input
         v-model="draft"
         :maxlength="2000"
-        class="h-9 flex-1 border border-#DCDFE6 rounded-full border-solid bg-#F7F8FA px-4 text-sm"
+        class="min-h-11 min-w-0 flex-1 border border-app-border rounded-full border-solid bg-app-soft px-4 text-sm"
         placeholder="输入消息…"
         confirm-type="send"
         :adjust-position="true"
         @confirm="onSend"
       >
       <button
-        class="m-0 rounded-full bg-#1677FF px-4 py-2 text-sm text-white"
+        class="app-primary-button m-0 shrink-0 rounded-full"
         :disabled="!draft.trim() || sending"
         @tap="onSend"
       >
@@ -198,4 +210,23 @@ function formatTime(value?: string) {
   </view>
 </template>
 
-<style scoped></style>
+<style scoped>
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-viewport-height, 100vh);
+  min-height: 0;
+  overflow: hidden;
+}
+.chat-scroll {
+  flex: 1;
+  height: 0;
+  min-height: 0;
+}
+.chat-scroll-end {
+  height: 1px;
+}
+.chat-composer {
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+</style>

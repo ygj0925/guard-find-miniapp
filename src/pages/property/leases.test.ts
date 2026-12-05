@@ -3,7 +3,7 @@ import { reactive } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Page from './leases.vue'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), login: vi.fn(), hooks: {} as Record<string, () => void> }))
+const mocks = vi.hoisted(() => ({ list: vi.fn(), login: vi.fn(), hooks: {} as Record<string, (query?: Record<string, string>) => void> }))
 let token: { validToken: string, updateNowTime: () => typeof token }
 vi.mock('@/api/leases', async importOriginal => ({ ...await importOriginal<typeof import('@/api/leases')>(), fetchLeases: mocks.list }))
 vi.mock('@/store/token', () => ({ useTokenStore: () => token }))
@@ -16,8 +16,8 @@ beforeEach(() => {
   mocks.login.mockReset()
   mocks.hooks = {}
   vi.stubGlobal('definePage', vi.fn())
-  for (const name of ['onShow', 'onHide', 'onUnload', 'onReachBottom', 'onPullDownRefresh']) {
-    vi.stubGlobal(name, (cb: () => void) => {
+  for (const name of ['onLoad', 'onShow', 'onHide', 'onUnload', 'onReachBottom', 'onPullDownRefresh']) {
+    vi.stubGlobal(name, (cb: (query?: Record<string, string>) => void) => {
       mocks.hooks[name] = cb
     })
   }
@@ -27,11 +27,18 @@ afterEach(() => {
   wrapper = undefined
   vi.unstubAllGlobals()
 })
-async function open() {
+async function open(query?: Record<string, string>) {
   wrapper = mount(Page)
+  mocks.hooks.onLoad(query)
   mocks.hooks.onShow()
   await flushPromises()
 }
+
+it('账单入口提示从租约查看明细，沿用当前用户的租约列表', async () => {
+  await open({ view: 'bills' })
+  expect(wrapper!.text()).toContain('选择租约查看租金账单')
+  expect(wrapper!.text()).toContain('本人租约')
+})
 function button(label: string) {
   return wrapper!.findAll('button').find(node => node.text() === label)!
 }

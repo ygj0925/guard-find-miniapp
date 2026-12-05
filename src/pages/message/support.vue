@@ -6,7 +6,9 @@ import { fetchPropertyHome } from '@/api/propertyHome'
 import { useTokenStore } from '@/store/token'
 import { toLoginPage } from '@/utils/toLoginPage'
 
-definePage({ style: { navigationBarTitleText: '客服中心', backgroundColor: '#F5F7FF' } })
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
+
+definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '客服中心', backgroundColor: '#F5F7FF' } })
 const home = ref<PropertyHome | null>(null)
 const loading = ref(false)
 const error = ref(false)
@@ -49,7 +51,8 @@ function phone() {
 </script>
 
 <template>
-  <view class="app-page bg-#F5F7FF">
+  <view class="app-page">
+    <WeChatPageHeader art="chat" title="客服中心" />
     <view class="app-content py-6">
       <view class="app-panel p-6 text-center">
         <view class="mx-auto h-18 w-18 flex items-center justify-center rounded-2xl bg-#e8eaff">

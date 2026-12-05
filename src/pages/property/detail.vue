@@ -198,7 +198,7 @@ function book() {
     return
   }
   if (property.value && requireLogin())
-    uni.navigateTo({ url: `/pages/property/bookings?propertyId=${encodeURIComponent(String(property.value.id))}` })
+    uni.navigateTo({ url: `/pages/property/booking-form?propertyId=${encodeURIComponent(String(property.value.id))}` })
 }
 function callOwner() {
   const phone = property.value?.contactPhone?.trim()
@@ -261,7 +261,7 @@ function returnToProperties() {
 
 <template>
   <view class="detail-page app-page">
-    <WeChatPageHeader title="房源详情" subtitle="实景房源 · 预约看房" />
+    <WeChatPageHeader art="building" title="房源详情" subtitle="实景房源 · 预约看房" />
     <view class="app-content">
       <view v-if="property && reception" class="app-panel mb-4 p-5">
         <text class="block font-bold">{{ availabilityLabels[reception.availability] }} · {{ reception.managerName || '公寓管家接待' }}</text>

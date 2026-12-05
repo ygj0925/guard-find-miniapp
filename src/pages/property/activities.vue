@@ -102,7 +102,7 @@ function goHome() {
 
 <template>
   <view class="app-page bg-#F5F7FF">
-    <WeChatPageHeader title="优惠活动" subtitle="精选福利与限时房源" :show-back="false" />
+    <WeChatPageHeader art="building" title="优惠活动" subtitle="精选福利与限时房源" />
     <view class="app-content py-4">
       <view v-if="error" class="app-state">
         <view class="i-carbon-cloud-offline text-8" /><text>活动加载失败，请重试</text><button class="app-secondary-button" @tap="load">

@@ -24,34 +24,36 @@ export const nativeTabbarList: NativeTabBarItem[] = [
   },
 ]
 
+const TABBAR_ICON_BASE_URL = 'https://xbzw-web.oss-cn-shanghai.aliyuncs.com/assats/tabbar/3d/144'
+
 export const customTabbarList: CustomTabBarItem[] = [
   {
     text: '首页',
     pagePath: 'pages/index/index',
-    iconType: 'unocss',
-    icon: 'i-carbon-home',
-    iconActive: 'i-carbon-home',
+    iconType: 'image',
+    icon: `${TABBAR_ICON_BASE_URL}/home-inactive.png`,
+    iconActive: `${TABBAR_ICON_BASE_URL}/home-active.png`,
   },
   {
     text: '预约',
     pagePath: 'pages/property/bookings',
-    iconType: 'unocss',
-    icon: 'i-carbon-document',
-    iconActive: 'i-carbon-document',
+    iconType: 'image',
+    icon: `${TABBAR_ICON_BASE_URL}/booking-inactive.png`,
+    iconActive: `${TABBAR_ICON_BASE_URL}/booking-active.png`,
   },
   {
     text: '消息',
     pagePath: 'pages/message/index',
-    iconType: 'unocss',
-    icon: 'i-carbon-chat',
-    iconActive: 'i-carbon-chat',
+    iconType: 'image',
+    icon: `${TABBAR_ICON_BASE_URL}/message-inactive.png`,
+    iconActive: `${TABBAR_ICON_BASE_URL}/message-active.png`,
   },
   {
     text: '我的',
     pagePath: 'pages/me/me',
-    iconType: 'unocss',
-    icon: 'i-carbon-user',
-    iconActive: 'i-carbon-user',
+    iconType: 'image',
+    icon: `${TABBAR_ICON_BASE_URL}/mine-inactive.png`,
+    iconActive: `${TABBAR_ICON_BASE_URL}/mine-active.png`,
   },
 ]
 

@@ -99,7 +99,11 @@ onMounted(syncTabbarVisibility)
 
 <template>
   <view v-if="customTabbarEnable && shouldShowTabbar">
-    <view class="app-custom-tabbar fixed inset-x-0 bottom-0 z-1000 box-border border-t-1rpx border-app-border border-t-solid bg-white" @touchmove.stop.prevent>
+    <view
+      class="app-custom-tabbar fixed inset-x-0 bottom-0 z-1000 box-border border-t-1rpx border-app-border border-t-solid bg-white"
+      :class="{ 'app-custom-tabbar--profile': normalizeRoutePath(tabbarList[tabbarStore.curIdx]?.pagePath) === '/pages/me/me' }"
+      @touchmove.stop.prevent
+    >
       <view class="mx-auto h-60px max-w-860px flex items-center">
         <button
           v-for="(item, index) in tabbarList"
@@ -131,5 +135,13 @@ onMounted(syncTabbarVisibility)
   box-shadow: 0 -2px 10px rgba(47, 78, 153, 0.04);
   padding-top: 0;
   background: rgba(255, 255, 255, 0.98) !important;
+}
+.app-custom-tabbar--profile {
+  overflow: hidden;
+  border-top: 0;
+  border-radius: 46rpx 46rpx 0 0;
+}
+.app-custom-tabbar--profile button {
+  background: transparent;
 }
 </style>

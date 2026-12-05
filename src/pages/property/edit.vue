@@ -9,7 +9,9 @@ import { useTokenStore } from '@/store/token'
 import { toLoginPage } from '@/utils/toLoginPage'
 import { regionColumns } from '@/utils/regions'
 
-definePage({ style: { navigationBarTitleText: '编辑房源' } })
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
+
+definePage({ style: { navigationStyle: 'custom', navigationBarTitleText: '编辑房源' } })
 const tokenStore = useTokenStore()
 const id = ref('')
 const ready = ref(false)
@@ -419,6 +421,7 @@ async function submit(status: 1 | 2) {
 
 <template>
   <view v-if="ready" class="edit-page app-page p-4">
+    <WeChatPageHeader art="building" title="编辑房源" />
     <view class="app-panel p-4">
       <text class="block text-sm">标题 *</text><input
         v-model="form.title"
@@ -561,6 +564,7 @@ async function submit(status: 1 | 2) {
     </view>
   </view>
   <view v-else class="edit-page app-page">
+    <WeChatPageHeader art="building" title="编辑房源" />
     <view class="app-content py-6">
       <view class="app-panel app-state gap-3 px-5 py-12">
         <text class="text-center text-base text-app-ink font-semibold">

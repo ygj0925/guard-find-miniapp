@@ -11,5 +11,7 @@ export function startConsult(id:string,support=true){return http.post<void>(`/mi
 export function fetchBookingDetail(id:string){return http.get<BookingDetail>(`/miniapp/property/operations/booking/${id}`)}
 export function actOnBooking(id:string,data:{action:string,reason?:string,bookingTime?:string}){return http.post<void>(`/miniapp/property/operations/booking/${id}/action`,data)}
 export function subscribeBooking(id:string,templateId:string){return http.post<void>(`/miniapp/property/operations/booking/${id}/subscribe`,{templateId})}
-export function acceptPolicy(version:string){return http.post<void>('/miniapp/property/operations/policy',{version})}
+export function acceptPolicy(version: string, token?: string) {
+  return http.post<void>('/miniapp/property/operations/policy', { version }, undefined, token ? { Authorization: `Bearer ${token}` } : undefined)
+}
 export function fetchSupportContext(){return http.get<{state:string,property?:{id:string,title:string}[]}>('/miniapp/property/operations/support')}

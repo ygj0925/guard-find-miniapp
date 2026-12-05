@@ -75,7 +75,7 @@ describe('优惠活动', () => {
   it('列表入口正确编码 ID，详情描述仅作为文本展示', async () => {
     state.home.mockResolvedValue({ ...emptyHome, activities: [activity] })
     await openActivities()
-    await wrapper!.get('button').trigger('tap')
+    await wrapper!.get('button.app-panel').trigger('tap')
     expect(uni.navigateTo).toHaveBeenCalledWith({ url: '/pages/property/activities?id=event' })
     state.load?.({ id: 'event' })
     await flushPromises()

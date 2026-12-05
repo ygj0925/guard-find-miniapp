@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { rentalArt } from '@/utils/rentalArt'
 
 const emit = defineEmits<{ select: [key: string], layout: [] }>()
 const expanded = ref(false)
 const services = [
-  { key: 'map', label: '地图找房', icon: 'i-carbon-map', image: '/static/images/design-icons/map.png' },
-  { key: 'recommended', label: '房源推荐', icon: 'i-carbon-star', image: '/static/images/design-icons/favorite.png' },
-  { key: 'chat', label: '在线咨询', icon: 'i-carbon-chat', image: '/static/images/design-icons/chat.png' },
-  { key: 'more', label: '更多服务', icon: 'i-carbon-apps', image: '/static/images/design-icons/service.png' },
+  { key: 'map', label: '地图找房', icon: 'i-carbon-map', image: rentalArt.location },
+  { key: 'recommended', label: '房源推荐', icon: 'i-carbon-star', image: rentalArt.building },
+  { key: 'chat', label: '在线咨询', icon: 'i-carbon-chat', image: rentalArt.chat },
+  { key: 'more', label: '更多服务', icon: 'i-carbon-apps', image: rentalArt.wanwan },
 ]
 const failed = ref<string[]>([])
 function choose(key: string) {
@@ -51,6 +52,9 @@ function choose(key: string) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  padding: 10px 8px 12px;
+  border-radius: var(--app-card-radius);
+  background: rgba(255, 255, 255, 0.65);
 }
 .shortcut {
   display: flex;
@@ -70,8 +74,8 @@ function choose(key: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 55px;
+  height: 52px;
 }
 .shortcut-icon {
   width: 100%;

@@ -66,6 +66,52 @@ it('does not request location before the user asks and offers recovery after fai
   expect(wrapper.text()).toContain('南向两室')
   await button('我的附近').trigger('tap')
   expect(uni.getLocation).toHaveBeenCalledWith(expect.objectContaining({ type: 'gcj02' }))
+  const options = vi.mocked(uni.getLocation).mock.calls[0][0]!
+  options.fail?.({ errMsg: 'getLocation:fail timeout' })
+  options.complete?.({ errMsg: 'getLocation:fail timeout' })
+  await flushPromises()
+  expect(wrapper.get('.location-feedback').text()).toContain('手动移动地图')
+  expect(button('我的附近').attributes('disabled')).toBeUndefined()
+})
+
+it('uses native WeChat location and searches around the returned GCJ-02 coordinates', async () => {
+  const getLocation = vi.fn()
+  vi.stubGlobal('wx', { getLocation })
+  await open()
+  await button('我的附近').trigger('tap')
+  expect(uni.getLocation).not.toHaveBeenCalled()
+  expect(getLocation).toHaveBeenCalledWith(expect.objectContaining({ type: 'gcj02' }))
+  expect(button('正在定位…').attributes('disabled')).toBeDefined()
+
+  const { success, complete } = getLocation.mock.calls[0][0]
+  success({ latitude: 31.235, longitude: 121.48 })
+  complete()
+  await flushPromises()
+  expect(mocks.fetch).toHaveBeenLastCalledWith(expect.objectContaining({
+    city: undefined,
+    south: expect.closeTo(31.19, 6),
+    north: expect.closeTo(31.28, 6),
+    west: expect.any(Number),
+    east: expect.any(Number),
+  }))
+  expect(button('重新定位')).toBeDefined()
+})
+
+it('offers WeChat settings after a denied permission and retries on authorization', async () => {
+  const getLocation = vi.fn()
+  const openSetting = vi.fn()
+  vi.stubGlobal('wx', { getLocation, openSetting })
+  await open()
+  await button('我的附近').trigger('tap')
+  const { fail, complete } = getLocation.mock.calls[0][0]
+  fail({ errMsg: 'getLocation:fail auth deny' })
+  complete()
+  await flushPromises()
+
+  await button('打开定位设置').trigger('tap')
+  expect(openSetting).toHaveBeenCalledTimes(1)
+  openSetting.mock.calls[0][0].success({ authSetting: { 'scope.userLocation': true } })
+  expect(getLocation).toHaveBeenCalledTimes(2)
 })
 it('rejects reversed price ranges before sending a request', async () => {
   await open()

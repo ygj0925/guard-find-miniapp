@@ -10,7 +10,7 @@ export default defineUniPages({
   },
   lazyCodeLoading: 'requiredComponents',
   globalStyle: {
-    navigationStyle: 'default',
+    navigationStyle: 'custom',
     navigationBarTitleText: '上海泊之湾公寓',
     navigationBarBackgroundColor: '#F7F8FA',
     navigationBarTextStyle: 'black',

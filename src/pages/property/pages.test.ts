@@ -29,7 +29,11 @@ vi.mock('@dcloudio/uni-app', () => ({
   onUnload: (cb: (...args: unknown[]) => unknown) => { mocks.hooks.unload = cb },
   onReachBottom: (cb: (...args: unknown[]) => unknown) => { mocks.hooks.bottom = cb },
 }))
-vi.mock('@/api/operations', async importOriginal => ({...await importOriginal<typeof import('@/api/operations')>(),fetchReception:vi.fn().mockResolvedValue({availability:'ACTIVE'}),startConsult:vi.fn().mockResolvedValue(undefined)}))
+vi.mock('@/api/operations', async importOriginal => ({
+  ...await importOriginal<typeof import('@/api/operations')>(),
+  fetchReception: vi.fn().mockResolvedValue({ availability: 'ACTIVE' }),
+  startConsult: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('@/api/login', () => ({ getUserInfo: mocks.me }))
 vi.mock('@/http/http', () => ({ http: {} }))
 // 使用实际的标签/计价工具，避免测试和实现各自复制一套契约。
@@ -740,6 +744,13 @@ describe('个人旧列表守卫与计价', () => {
 })
 
 describe('详情与列表共用单位/标签，分享不硬编码月租', () => {
+  it('从房源详情打开独立预约表单并传递房源 ID', async () => {
+    mocks.detail.mockResolvedValue(property({ id: '10' }))
+    await open(DetailPage, { id: '10' })
+    await tap('预约看房')
+    expect(uni.navigateTo).toHaveBeenCalledWith({ url: '/pages/property/booking-form?propertyId=10' })
+  })
+
   it.each([
     ['short', 'day', 'rent', '/天', '民宿短租'],
     ['room', 'month', 'rent', '/月', '单间'],

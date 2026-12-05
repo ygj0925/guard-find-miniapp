@@ -7,9 +7,11 @@ import { useTokenStore } from '@/store/token'
 import { useUserStore } from '@/store/user'
 import { toLoginPage } from '@/utils/toLoginPage'
 
+import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
+
 definePage({
   style: {
-    navigationBarTitleText: '编辑资料',
+    navigationStyle: 'custom', navigationBarTitleText: '编辑资料',
   },
 })
 
@@ -306,7 +308,8 @@ async function saveProfile() {
 </script>
 
 <template>
-  <view class="app-page bg-app-surface text-app-ink">
+  <view class="app-page">
+    <WeChatPageHeader art="wanwan" title="个人资料" />
     <view class="app-content pb-48rpx pt-32rpx">
       <view v-if="loading" class="app-panel p-32rpx text-app-muted" role="status">
         正在加载资料…

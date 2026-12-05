@@ -1,3 +1,4 @@
+import type { CustomRequestOptions } from '@/http/types'
 import { http } from '@/http/http'
 
 export interface HomeBanner {
@@ -28,6 +29,6 @@ export interface PropertyHome {
   activities: PropertyActivity[]
 }
 
-export function fetchPropertyHome() {
-  return http.get<PropertyHome>('/miniapp/property/home')
+export function fetchPropertyHome(options?: Pick<CustomRequestOptions, 'hideErrorToast'>) {
+  return http.get<PropertyHome>('/miniapp/property/home', undefined, undefined, options)
 }

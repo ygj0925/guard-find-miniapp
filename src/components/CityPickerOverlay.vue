@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { rentalArt } from '@/utils/rentalArt'
 
 declare const wx: {
   getMenuButtonBoundingClientRect: () => { width: number, height: number, top: number, right: number }
@@ -21,7 +22,6 @@ const emit = defineEmits<{
   select: [city: string]
   locate: []
 }>()
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 const INITIAL_MAP: Record<string, string> = {
   北京市: 'B',
   上海市: 'S',
@@ -110,7 +110,9 @@ const sections = computed(() => {
     list.push(item)
     grouped.set(key, list)
   }
-  return [...grouped.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, list]) => ({ key, list }))
+  return [...grouped.entries()]
+    .sort(([a], [b]) => Number(a === '#') - Number(b === '#') || a.localeCompare(b))
+    .map(([key, list]) => ({ key, list, id: key === '#' ? 'city-section-other' : `city-section-${key}` }))
 })
 const hotCities = computed(() => ['北京市', '上海市', '广州市', '深圳市', '成都市', '杭州市'].filter(city => entries.value.some(item => item.value === city)))
 const selectedLabel = computed(() => normalized(props.currentCity || '全国'))
@@ -132,38 +134,42 @@ function selectCity(city: string) {
   emit('select', city)
 }
 function jump(initialLetter: string) {
-  const exists = sections.value.some(section => section.key === initialLetter)
-  if (exists)
-    scrollTarget.value = `city-section-${initialLetter}`
+  const section = sections.value.find(item => item.key === initialLetter)
+  if (section)
+    scrollTarget.value = section.id
 }
 </script>
 
 <template>
-  <view v-if="open" class="city-picker-overlay" @touchmove.stop.prevent>
+  <view v-if="open" class="city-picker-overlay" role="dialog" aria-modal="true" aria-label="城市选择">
     <view class="city-picker-safe" :style="{ height: `${topInset}px` }" />
     <view class="city-picker-header">
       <button class="city-picker-close app-tap" aria-label="关闭城市选择" @tap="emit('close')">
-        <view class="i-carbon-close text-7" aria-hidden="true" />
+        <view class="i-carbon-arrow-left text-6" aria-hidden="true" />
       </button>
-      <view class="city-picker-search">
-        <view class="i-carbon-search text-6" aria-hidden="true" />
-        <input v-model="query" class="city-picker-input" placeholder="请输入城市名称" :maxlength="30" confirm-type="search" aria-label="搜索城市">
-        <button v-if="query" class="city-picker-clear app-tap" aria-label="清除城市搜索" @tap="resetQuery">
-          <view class="i-carbon-close-filled text-5" aria-hidden="true" />
-        </button>
-      </view>
+      <text class="city-picker-title">选择城市</text>
+    </view>
+    <view class="city-picker-search">
+      <view class="i-carbon-search text-6" aria-hidden="true" />
+      <input v-model="query" class="city-picker-input" placeholder="请输入城市名称" :maxlength="30" confirm-type="search" aria-label="搜索城市">
+      <button v-if="query" class="city-picker-clear app-tap" aria-label="清除城市搜索" @tap="resetQuery">
+        <view class="i-carbon-close-filled text-5" aria-hidden="true" />
+      </button>
     </view>
 
     <view class="city-picker-current">
-      <text class="city-current-name">{{ selectedLabel }}</text>
-      <text class="city-current-status">当前范围</text>
+      <image class="city-location-art" :src="rentalArt.location" mode="aspectFit" aria-hidden="true" />
+      <view class="city-current-copy">
+        <text class="city-current-status">当前范围</text>
+        <text class="city-current-name">{{ selectedLabel }}</text>
+      </view>
       <button class="city-picker-locate app-tap" :disabled="locationLoading" @tap="emit('locate')">
         {{ locationLoading ? '定位中…' : '使用定位城市' }}
       </button>
     </view>
 
     <scroll-view class="city-picker-scroll" scroll-y :scroll-into-view="scrollTarget" scroll-with-animation>
-      <button v-if="!query" class="city-picker-row app-tap" @tap="selectCity('')">
+      <button v-if="!query" class="city-picker-row city-picker-all app-tap" @tap="selectCity('')">
         不限城市
       </button>
       <view v-if="history.length && !query" class="city-picker-section">
@@ -184,8 +190,8 @@ function jump(initialLetter: string) {
         </view>
       </view>
 
-      <view v-for="section in sections" :id="`city-section-${section.key}`" :key="section.key" class="city-picker-section city-picker-letter-section">
-        <text class="city-picker-section-title">{{ section.key }}</text>
+      <view v-for="section in sections" :id="section.id" :key="section.key" class="city-picker-section city-picker-letter-section">
+        <text class="city-picker-section-title">{{ section.key === '#' ? '其他城市' : section.key }}</text>
         <button v-for="item in section.list" :key="item.value" class="city-picker-row app-tap" @tap="selectCity(item.value)">
           <text>{{ item.label }}</text>
         </button>
@@ -195,9 +201,9 @@ function jump(initialLetter: string) {
       </view>
     </scroll-view>
 
-    <view v-if="!query" class="city-picker-index" aria-label="城市字母索引">
-      <button v-for="letter in ALPHABET" :key="letter" class="city-picker-index-item app-tap" @tap="jump(letter)">
-        {{ letter }}
+    <view v-if="!query && sections.length > 1" class="city-picker-index" aria-label="城市字母索引">
+      <button v-for="section in sections" :key="section.key" class="city-picker-index-item app-tap" @tap="jump(section.key)">
+        {{ section.key }}
       </button>
     </view>
   </view>
@@ -212,8 +218,8 @@ function jump(initialLetter: string) {
   flex-direction: column;
   box-sizing: border-box;
   overflow: hidden;
-  background: #fff;
-  color: #152039;
+  background: var(--app-rental-background);
+  color: var(--app-ink);
 }
 .city-picker-safe {
   flex: none;
@@ -223,15 +229,19 @@ function jump(initialLetter: string) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 16px 10px;
+  padding: 2px 13px 7px;
+}
+.city-picker-title {
+  font-size: 24px;
+  font-weight: 750;
 }
 .city-picker-close {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin: 0;
   padding: 0;
   background: transparent;
@@ -239,16 +249,17 @@ function jump(initialLetter: string) {
 }
 .city-picker-search {
   display: flex;
-  flex: 1;
+  flex: 0 0 48px;
   align-items: center;
   gap: 10px;
   height: 48px;
+  margin: 0 16px 12px;
   padding: 0 14px;
   border: 1px solid #e4e6eb;
-  border-radius: 10px;
+  border-radius: 100px;
   background: #fff;
-  box-shadow: 0 8px 22px rgba(16, 24, 40, 0.1);
-  color: #8a919c;
+  box-shadow: var(--app-card-shadow);
+  color: var(--app-muted);
 }
 .city-picker-input {
   min-width: 0;
@@ -270,40 +281,62 @@ function jump(initialLetter: string) {
 .city-picker-current {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 24px;
-  border-bottom: 1px solid #e8eaee;
+  gap: 8px;
+  margin: 0 16px 12px;
+  padding: 8px 12px;
+  border: 1px solid #fff;
+  border-radius: var(--app-card-radius);
+  background: var(--app-surface-elevated);
+  box-shadow: var(--app-card-shadow);
+}
+.city-location-art {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+}
+.city-current-copy {
+  flex: 1;
+  min-width: 0;
 }
 .city-current-name {
-  color: #121a2b;
-  font-size: 16px;
+  display: block;
+  color: var(--app-ink);
+  font-size: 18px;
   font-weight: 700;
 }
 .city-current-status {
-  color: #8b9099;
-  font-size: 14px;
+  display: block;
+  color: var(--app-muted);
+  font-size: 12px;
 }
 .city-picker-locate {
-  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   margin-left: auto;
-  padding: 0 4px;
-  background: transparent;
-  color: #4b83d6;
-  font-size: 14px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--app-brand-hero);
+  color: white;
+  font-size: 12px;
 }
 .city-picker-scroll {
   min-height: 0;
   flex: 1;
-  background: #fff;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 .city-picker-section {
-  padding: 18px 24px 6px;
+  padding: 16px 29px 6px 16px;
 }
 .city-picker-section-title {
   display: block;
   margin-bottom: 10px;
-  color: #a4a7ad;
-  font-size: 14px;
+  color: var(--app-ink-soft);
+  font-size: 13px;
+  font-weight: 700;
 }
 .city-picker-grid {
   display: grid;
@@ -317,13 +350,13 @@ function jump(initialLetter: string) {
 }
 .city-picker-city {
   min-width: 0;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 8px;
-  border-radius: 2px;
-  background: #fbfbfc;
-  color: #151a26;
-  font-size: 15px;
-  line-height: 42px;
+  border-radius: 12px;
+  background: var(--app-surface-elevated);
+  color: var(--app-ink);
+  font-size: 14px;
+  line-height: 44px;
 }
 .city-picker-letter-section {
   padding-top: 12px;
@@ -332,16 +365,30 @@ function jump(initialLetter: string) {
 .city-picker-row {
   display: flex;
   align-items: center;
-  width: calc(100% - 24px);
+  width: 100%;
   min-height: 48px;
-  padding: 0;
+  padding: 0 13px;
   border: 0;
   border-bottom: 1px solid #f0f1f3;
   border-radius: 0;
   background: #fff;
   color: #162035;
-  font-size: 16px;
+  font-size: 14px;
   text-align: left;
+}
+.city-picker-all {
+  width: calc(100% - 45px);
+  margin: 0 29px 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #f6faff;
+  color: var(--app-brand-blue);
+}
+.city-picker-letter-section .city-picker-row:first-of-type {
+  border-radius: 12px 12px 0 0;
+}
+.city-picker-letter-section .city-picker-row:last-child {
+  border-radius: 0 0 12px 12px;
 }
 .city-picker-index {
   position: absolute;

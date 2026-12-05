@@ -1,5 +1,18 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
+export function useCompactPageHeader(threshold = 48) {
+  const compact = ref(false)
+  function updateCompact({ scrollTop }: { scrollTop: number }) {
+    // Leave the large title in place until it would otherwise scroll out of view.
+    // A small gap between thresholds keeps the header stable around the boundary.
+    if (scrollTop >= threshold)
+      compact.value = true
+    else if (scrollTop <= threshold / 2)
+      compact.value = false
+  }
+  return { compact, updateCompact }
+}
+
 export function usePageHeaderLayout() {
   const headerStyle = ref<Record<string, string>>({})
   function updateHeaderLayout() {

@@ -2,8 +2,8 @@
 
 :root,
 page {
-  --wot-color-theme: #5366f6;
-  --wot-button-primary-bg-color: #5366f6;
+  --wot-color-theme: #1762dc;
+  --wot-button-primary-bg-color: #1762dc;
   --app-tabbar-height: 60px;
   --page-status-bar-height: var(--status-bar-height, env(safe-area-inset-top, 0px));
   --page-nav-height: 48px;
@@ -11,29 +11,29 @@ page {
   --app-viewport-height: 100vh;
   --app-page-background: #f4f7ff;
   --app-page-bottom-safe: calc(var(--app-tabbar-height) + env(safe-area-inset-bottom));
-  --app-ink: #142653;
-  --app-ink-soft: #586987;
+  --app-ink: #0b1e50;
+  --app-ink-soft: #465a7b;
   --app-muted: #62718a;
   --app-placeholder: #62718a;
   --app-surface: #ffffff;
   --app-surface-soft: #f1f5fc;
   --app-border: #e4ebf7;
   --app-brand-sky: #a9baff;
-  --app-brand-blue: #5366f6;
+  --app-brand-blue: #145bce;
   --app-brand-violet: #7184ff;
   --app-brand-mint: #c7d4ff;
   --app-success: #20af83;
   --app-warning: #ef9b2f;
   --app-danger: #d95867;
   --app-info: #5366f6;
-  --app-card-radius: 16px;
-  --app-button-radius: 12px;
-  --app-card-shadow: 0 2px 8px rgba(47, 78, 153, 0.04);
+  --app-card-radius: 19px;
+  --app-button-radius: 15px;
+  --app-card-shadow: 0 8px 22px rgba(42, 82, 158, 0.08);
   --app-ice-background: #f4f7ff;
-  --app-surface-elevated: #ffffff;
+  --app-surface-elevated: rgba(255, 255, 255, 0.89);
   --app-brand-indigo: #5366f6;
-  --app-brand-hero: linear-gradient(135deg, #5366f6 0%, #7184ff 100%);
-  --app-brand-header: linear-gradient(104deg, #5366f6 0%, #7184ff 100%);
+  --app-brand-hero: linear-gradient(152deg, #267fe4 0%, #145bdb 55%, #0847c9 100%);
+  --app-brand-header: linear-gradient(104deg, #145bdb 0%, #267fe4 100%);
   --app-blue-white-gradient: linear-gradient(180deg, #5366f6 0%, #91a4ff 34%, #e2e9ff 74%, #ffffff 100%);
   --app-position-hero-gradient: linear-gradient(180deg, #5366f6 0%, #91a4ff 32%, #e2e9ff 72%, #ffffff 100%);
   --app-header-surface: #f8faff;
@@ -41,6 +41,9 @@ page {
   --app-motion-easing-standard: cubic-bezier(0.32, 0.72, 0, 1);
   --app-ai-background: linear-gradient(180deg, #eef3ff 0%, #f8faff 100%);
   --app-home-hero-background: linear-gradient(180deg, #eaf1ff 0%, #f5f8ff 52%, #fbfcff 100%);
+  --app-rental-background:
+    radial-gradient(ellipse at 94% 0, rgba(118, 178, 255, 0.5), transparent 305px),
+    linear-gradient(154deg, #dceaff 0, #f2f6ff 350px, #f8faff 650px);
 }
 
 page,
@@ -58,7 +61,7 @@ textarea {
 .app-tab-page {
   box-sizing: border-box;
   min-height: calc(var(--app-viewport-height, 100vh) + env(safe-area-inset-bottom));
-  background: var(--app-page-background);
+  background: var(--app-rental-background);
   color: var(--app-ink);
 }
 
@@ -96,7 +99,7 @@ textarea {
 }
 
 .app-primary-button {
-  background: #5366f6;
+  background: var(--app-brand-hero);
   color: #fff;
   border: 0;
 }
