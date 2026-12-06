@@ -298,7 +298,7 @@ function returnToProperty() {
 
 <template>
   <view class="bookings-page app-page" :class="propertyId ? 'booking-form-page' : ''">
-    <WeChatPageHeader art="calendar" :show-back="Boolean(propertyId)" title="看房预约" subtitle="选择方便的时间，管家会及时联系你" />
+    <WeChatPageHeader art="calendar" :show-back="Boolean(propertyId)" title="看房预约" />
     <view class="app-content py-4">
       <template v-if="propertyId">
         <view v-if="propertyLoading" class="app-panel app-state gap-2 p-6">

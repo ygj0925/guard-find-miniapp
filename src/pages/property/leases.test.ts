@@ -34,9 +34,9 @@ async function open(query?: Record<string, string>) {
   await flushPromises()
 }
 
-it('账单入口提示从租约查看明细，沿用当前用户的租约列表', async () => {
+it('账单入口仅显示我的账单标题，沿用当前用户的租约列表', async () => {
   await open({ view: 'bills' })
-  expect(wrapper!.text()).toContain('选择租约查看租金账单')
+  expect(wrapper!.get('.wechat-header-shell').text()).toBe('我的账单')
   expect(wrapper!.text()).toContain('本人租约')
 })
 function button(label: string) {

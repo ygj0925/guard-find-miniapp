@@ -71,7 +71,7 @@ watch(() => store.validToken, () => {
 
 <template>
   <view class="app-page">
-    <WeChatPageHeader art="contract" title="在线签约" subtitle="阅读合同 · 手写签名 · 完成签署" />
+    <WeChatPageHeader art="contract" title="在线签约" />
     <view class="app-content py-5" style="padding-bottom: calc(24px + env(safe-area-inset-bottom))">
       <view v-if="!authenticated" class="app-panel p-5">
         <text>请本人登录后签署合同</text><button class="mt-4 app-primary-button" @tap="toLoginPage">

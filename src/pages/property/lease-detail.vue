@@ -226,7 +226,7 @@ watch(() => tokenStore.validToken, () => {
 
 <template>
   <view class="app-page">
-    <WeChatPageHeader art="contract" title="合同与租期" subtitle="审阅合同、签署与续租进度" />
+    <WeChatPageHeader art="contract" title="合同与租期" />
     <view class="app-content py-6">
       <view v-if="!authenticated" class="app-panel p-5">
         <text class="block">登录后查看本人合同</text><button class="app-primary-button mt-4" @tap="toLoginPage">

@@ -243,7 +243,7 @@ function unfavorite(item: Property) {
 
 <template>
   <view class="personal-page app-page">
-    <WeChatPageHeader art="building" :title="TITLES[kind]" subtitle="管理房源、收藏与浏览记录" />
+    <WeChatPageHeader art="building" :title="TITLES[kind]" />
     <view class="app-content py-4">
       <view class="mb-4 flex items-end justify-between gap-3">
         <text class="text-24px text-app-ink font-bold">{{ TITLES[kind] }}</text>

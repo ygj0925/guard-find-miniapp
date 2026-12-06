@@ -433,7 +433,6 @@ onReachBottom(() => {
       </WeChatPageHeader>
     </view>
     <view class="home-content">
-      <text class="home-header-slogan">投一处，安心住下。</text>
       <view class="search-box">
         <view class="i-carbon-search shrink-0 text-7 text-brand-blue" aria-hidden="true" />
         <input v-model="draft.keyword" class="search-input min-w-0 flex-1" placeholder="搜索小区、地铁、商圈或地址" aria-label="房源关键词" :maxlength="64" confirm-type="search" @confirm="applyFilters()">
@@ -652,20 +651,12 @@ onReachBottom(() => {
   min-height: 126px;
   padding: 18px 12px;
 }
-.home-header-slogan {
-  display: block;
-  padding-top: 4px;
-  color: var(--app-ink-soft);
-  font-size: 14px;
-  line-height: 22px;
-  white-space: nowrap;
-}
 .search-box {
   display: flex;
   align-items: center;
   gap: 10px;
   height: 52px;
-  margin-top: 16px;
+  margin-top: 12px;
   padding: 0 15px;
   border: 1px solid #edf1f8;
   border-radius: 16px;

@@ -253,7 +253,7 @@ onUnload(() => {
 
 <template>
   <view class="map-page app-page">
-    <WeChatPageHeader art="location" title="地图找房" subtitle="按位置发现附近房源" />
+    <WeChatPageHeader art="location" title="地图找房" />
     <view class="search-panel">
       <view class="flex items-center gap-2">
         <picker :range="cityOptions" :value="Math.max(0, cityOptions.indexOf(city))" @change="changeCity">
@@ -380,7 +380,7 @@ onUnload(() => {
   min-height: 100vh;
 }
 .search-panel {
-  margin: 0 12px 12px;
+  margin: 8px 12px 12px;
   padding: 14px;
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.94);

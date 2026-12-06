@@ -238,7 +238,7 @@ describe('首页搜索与分页', () => {
     expect(header.get('.wechat-header-title').text()).toBe('泊之湾')
     expect(header.get('.wechat-header-title + .wechat-inline-art').attributes('src')).toMatch(/\/3d\/wanwan\.png$/)
     expect(city.text()).toBe('不限城市')
-    expect(wrapper.get('.home-content > .home-header-slogan').text()).toBe('投一处，安心住下。')
+    expect(wrapper.get('.home-content > :first-child').classes()).toContain('search-box')
     state.scroll?.({ scrollTop: 351 })
     await wrapper.vm.$nextTick()
     expect(header.classes()).toContain('is-translucent')

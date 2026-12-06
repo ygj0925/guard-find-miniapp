@@ -210,7 +210,7 @@ describe('预约提交状态与导航', () => {
     expect(wrapper.text()).toContain('登录后查看预约')
     const header = wrapper.get('.wechat-header')
     expect(header.get('.wechat-header-title').text()).toBe('看房预约')
-    expect(wrapper.get('.wechat-header-subtitle').text()).toBe('选择方便的时间，管家会及时联系你')
+    expect(wrapper.get('.wechat-header-shell').text()).toBe('看房预约')
     expect(header.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/calendar\.png$/)
     expect(header.find('[aria-label="返回"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('收到的预约')

@@ -214,7 +214,7 @@ onPullDownRefresh(() => {
 
 <template>
   <view class="message-page app-tab-page">
-    <WeChatPageHeader art="chat" title="消息" subtitle="与管家和房源发布者沟通" :show-back="false" />
+    <WeChatPageHeader art="chat" title="消息" :show-back="false" />
     <view class="message-content app-content pb-48rpx pt-0">
       <view v-if="!isAuthenticated" class="guest-state app-panel">
         <image class="message-guest-art" :src="rentalArt.wanwan" mode="aspectFit" aria-hidden="true" />

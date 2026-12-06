@@ -40,12 +40,12 @@ function render() {
   return wrapper
 }
 
-it('首屏、滚动和回顶沿用同一标题栏与头像，保留页面副标题', async () => {
+it('首屏、滚动和回顶沿用同一标题栏与头像，标题下无副标题', async () => {
   const page = { $mpType: 'page' }
   wrapper = mount(Page, { global: { provide: pageHeaderScrollMixin.provide.call(page) } })
   const header = wrapper.get('.wechat-header')
   expect(header.get('.wechat-header-title').text()).toBe('我的')
-  expect(wrapper.get('.wechat-header-subtitle').text()).toBe('管理收藏、租约与签约资料')
+  expect(wrapper.get('.wechat-header-shell').text()).toBe('我的')
   expect(decodeURIComponent(header.get('.wechat-inline-art').attributes('src'))).toContain('/01_用户头像.png')
   const content = header.text()
   for (const scrollTop of [20, 0]) {

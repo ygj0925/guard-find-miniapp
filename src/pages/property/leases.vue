@@ -98,7 +98,7 @@ watch(() => tokenStore.validToken, () => {
 
 <template>
   <view class="app-page">
-    <WeChatPageHeader art="contract" :title="billsView ? '我的账单' : '我的租约'" :subtitle="billsView ? '选择租约查看租金账单、交接记录与押金结算' : '合同签署、审阅与续租进度'" />
+    <WeChatPageHeader art="contract" :title="billsView ? '我的账单' : '我的租约'" />
     <view class="app-content py-6">
       <view v-if="!authenticated" class="app-panel p-5">
         <text class="block text-lg font-bold">{{ billsView ? '登录后查看租金账单' : '登录后查看合同与续租进度' }}</text>

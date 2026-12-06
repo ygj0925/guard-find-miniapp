@@ -172,7 +172,6 @@ function onLogout() {
     <view class="profile-background" aria-hidden="true" />
     <WeChatPageHeader
       title="我的"
-      subtitle="管理收藏、租约与签约资料"
       :show-back="false"
       :art-src="iconUrl('01_用户头像')"
     />
@@ -291,7 +290,7 @@ function onLogout() {
   box-sizing: border-box;
   max-width: 640px;
   margin: 0 auto;
-  padding: 0 23rpx;
+  padding: 8px 23rpx 0;
 }
 .profile-card,
 .profile-surface {

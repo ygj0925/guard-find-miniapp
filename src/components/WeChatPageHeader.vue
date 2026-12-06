@@ -7,7 +7,6 @@ import { rentalArt } from '@/utils/rentalArt'
 
 const props = withDefaults(defineProps<{
   title: string
-  subtitle?: string
   showBack?: boolean
   art?: RentalArt
   artSrc?: string
@@ -47,9 +46,6 @@ function goBack() {
         <slot name="action" />
       </view>
     </view>
-    <view v-if="subtitle" class="wechat-header-detail app-content">
-      <text class="wechat-header-subtitle">{{ subtitle }}</text>
-    </view>
   </view>
 </template>
 
@@ -72,7 +68,7 @@ function goBack() {
 }
 .wechat-header.is-translucent {
   border-bottom-color: rgba(199, 220, 245, 0.64);
-  background-color: rgba(234, 243, 255, 0.35);
+  background-color: rgba(234, 243, 255, 0.55);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
@@ -111,16 +107,6 @@ function goBack() {
   font-size: 18px;
   font-weight: 750;
   line-height: 26px;
-}
-.wechat-header-detail {
-  position: relative;
-  padding-block: 5px 10px;
-}
-.wechat-header-subtitle {
-  display: block;
-  color: var(--app-ink-soft);
-  font-size: 13px;
-  line-height: 1.5;
 }
 .wechat-inline-art {
   flex: 0 0 36px;

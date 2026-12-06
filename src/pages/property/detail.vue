@@ -261,8 +261,8 @@ function returnToProperties() {
 
 <template>
   <view class="detail-page app-page">
-    <WeChatPageHeader art="building" title="房源详情" subtitle="实景房源 · 预约看房" />
-    <view class="app-content">
+    <WeChatPageHeader art="building" title="房源详情" />
+    <view class="app-content pt-2">
       <view v-if="property && reception" class="app-panel mb-4 p-5">
         <text class="block font-bold">{{ availabilityLabels[reception.availability] }} · {{ reception.managerName || '公寓管家接待' }}</text>
         <text v-if="reception.reason" class="mt-2 block text-app-muted">{{ reception.reason }}</text>

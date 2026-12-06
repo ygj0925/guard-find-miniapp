@@ -94,10 +94,8 @@ function viewProperties() {
 
 <template>
   <view class="app-tab-page">
-    <WeChatPageHeader art="building" title="房源管理" subtitle="发布、维护与处理看房预约" />
-    <view class="app-content py-6">
-      <text class="mt-2 block text-sm text-app-muted leading-6">公寓管家统一维护，房源信息安心可靠</text>
-
+    <WeChatPageHeader art="building" title="房源管理" />
+    <view class="app-content pb-6">
       <view v-if="identity === 'checking'" class="app-panel mt-6 app-state gap-3 px-5 py-12">
         <view class="i-carbon-circle-dash h-8 w-8 animate-spin text-brand-blue" />
         <text class="text-sm text-app-muted">正在核验管理身份</text>

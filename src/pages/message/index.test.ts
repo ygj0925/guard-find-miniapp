@@ -86,7 +86,7 @@ describe('message list synchronization', () => {
     expect(wrapper!.text()).toContain('登录后查看消息')
     const header = wrapper!.get('.wechat-header')
     expect(header.get('.wechat-header-title').text()).toBe('消息')
-    expect(wrapper!.get('.wechat-header-subtitle').text()).toBe('与管家和房源发布者沟通')
+    expect(wrapper!.get('.wechat-header-shell').text()).toBe('消息')
     expect(header.get('.wechat-inline-art').attributes('src')).toMatch(/\/3d\/chat\.png$/)
     expect(header.find('[aria-label="返回"]').exists()).toBe(false)
     expect(mocks.login).not.toHaveBeenCalled()
