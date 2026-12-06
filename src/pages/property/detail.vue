@@ -11,6 +11,7 @@ import {
   toggleFavorite,
 } from '@/api/property'
 import { useTokenStore } from '@/store/token'
+import { facilityIcon } from '@/utils/facilityIcons'
 import { toLoginPage } from '@/utils/toLoginPage'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 
@@ -25,6 +26,13 @@ definePage({
 const id = ref('')
 const reception = ref<Reception | null>(null)
 const property = ref<Property | null>(null)
+const showReception = computed(() => {
+  const info = reception.value
+  return !!info && (info.availability !== 'ACTIVE' || !!info.meetingPoint?.trim() || !!info.instructions?.trim())
+})
+const hasPublicLocation = computed(() => property.value?.publicLatitude != null && property.value.publicLongitude != null)
+const hasMeetingLocation = computed(() => reception.value?.latitude != null && reception.value.longitude != null)
+const showLocationButton = computed(() => hasPublicLocation.value || (!showReception.value && hasMeetingLocation.value))
 const loading = ref(true)
 const loadError = ref('')
 const missing = ref(false)
@@ -62,22 +70,8 @@ const locationSummary = computed(() => [
   property.value?.district,
   property.value?.community,
 ].filter(Boolean).join(' · '))
-const facilities = computed(() => (property.value?.facilities || []).filter(item => item?.trim()))
-const facilityIcons: Record<string, string> = {
-  空调: 'i-carbon-temperature',
-  洗衣机: 'i-carbon-clean',
-  冰箱: 'i-carbon-temperature-frigid',
-  热水器: 'i-carbon-temperature-hot',
-  WiFi: 'i-carbon-wifi',
-  宽带: 'i-carbon-wifi',
-  网络: 'i-carbon-wifi',
-  电梯: 'i-carbon-building',
-  停车位: 'i-carbon-car',
-  床: 'i-carbon-asleep',
-  衣柜: 'i-carbon-archive',
-  沙发: 'i-carbon-inventory-management',
-  阳台: 'i-carbon-sun',
-}
+const facilities = computed(() => [...new Set(property.value?.facilities?.map(item => item?.trim()).filter(Boolean))]
+  .map(label => ({ label, icon: facilityIcon(label) })))
 let requestVersion = 0
 
 onLoad((query) => {
@@ -112,6 +106,7 @@ async function load() {
   loadError.value = ''
   missing.value = false
   property.value = null
+  reception.value = null
   imageIndex.value = 0
   loadedImages.value = []
   failedImages.value = []
@@ -238,7 +233,7 @@ async function openConsultation() {
   }
 }
 function navigateToProperty() {
-  const meta = property.value?.publicLatitude != null ? { latitude: property.value.publicLatitude, longitude: property.value.publicLongitude, meetingPoint: property.value.locationLabel } : reception.value
+  const meta = hasPublicLocation.value && property.value ? { latitude: property.value.publicLatitude, longitude: property.value.publicLongitude, meetingPoint: property.value.locationLabel } : reception.value
   if (meta?.latitude == null || meta.longitude == null) {
     uni.showToast({ title: '位置暂未配置，请联系管家确认集合地点', icon: 'none' })
     return
@@ -254,13 +249,13 @@ function returnToProperties() {
   <view class="detail-page app-page">
     <WeChatPageHeader art="building" title="房源详情" />
     <view class="app-content pt-2">
-      <view v-if="property && reception" class="app-panel mb-4 p-5">
+      <view v-if="property && reception && showReception" class="app-panel mb-4 p-5">
         <text class="block font-bold">{{ availabilityLabels[reception.availability] }} · {{ reception.managerName || '公寓管家接待' }}</text>
-        <text v-if="reception.reason" class="mt-2 block text-app-muted">{{ reception.reason }}</text>
-        <text v-if="reception.reopenDate" class="mt-2 block text-sm">预计重新开放：{{ reception.reopenDate }}</text>
-        <text v-if="reception.meetingPoint" class="mt-3 block">集合地点：{{ reception.meetingPoint }}</text>
-        <text v-if="reception.instructions" class="mt-2 block whitespace-pre-wrap">{{ reception.instructions }}</text>
-        <button v-if="property.publicLatitude == null" class="app-secondary-button mt-4" @tap="navigateToProperty">
+        <text v-if="reception.availability !== 'ACTIVE' && reception.reason" class="mt-2 block text-app-muted">{{ reception.reason }}</text>
+        <text v-if="reception.availability !== 'ACTIVE' && reception.reopenDate" class="mt-2 block text-sm">预计重新开放：{{ reception.reopenDate }}</text>
+        <text v-if="reception.meetingPoint?.trim()" class="mt-3 block">集合地点：{{ reception.meetingPoint }}</text>
+        <text v-if="reception.instructions?.trim()" class="mt-2 block whitespace-pre-wrap">{{ reception.instructions }}</text>
+        <button v-if="!hasPublicLocation && hasMeetingLocation" class="app-secondary-button mt-4" @tap="navigateToProperty">
           地图导航 / 到访指引
         </button>
       </view>
@@ -366,7 +361,7 @@ function returnToProperties() {
           </view>
         </view>
 
-        <view v-if="locationSummary || property.address" class="app-panel mt-3 p-4">
+        <view v-if="locationSummary || property.address || showLocationButton" class="app-panel mt-3 p-4">
           <view class="flex items-center gap-2">
             <view class="i-carbon-location h-5 w-5 text-app-ink" />
             <text class="app-section-title">位置</text>
@@ -374,8 +369,8 @@ function returnToProperties() {
           <text v-if="locationSummary" class="mt-3 block break-words text-sm text-app-ink-soft leading-6">{{ locationSummary }}</text>
           <text v-if="property.address" class="mt-1 block break-words text-sm text-app-muted leading-6">{{ property.address }}</text>
           <text v-if="property.locationLabel" class="mt-2 block text-sm text-app-muted">公开位置：{{ property.locationLabel }}</text>
-          <button v-if="property.publicLatitude != null && property.publicLongitude != null" class="app-secondary-button mt-3" @tap="navigateToProperty">
-            导航到公开位置
+          <button v-if="showLocationButton" class="app-secondary-button mt-3" @tap="navigateToProperty">
+            {{ hasPublicLocation ? '导航到公开位置' : '地图导航 / 到访指引' }}
           </button>
         </view>
 
@@ -384,10 +379,10 @@ function returnToProperties() {
             <view class="i-carbon-cube h-5 w-5 text-app-ink" />
             <text class="app-section-title">配套设施</text>
           </view>
-          <view class="grid grid-cols-4 mt-4 gap-2">
-            <view v-for="(facility, index) in facilities" :key="`${index}-${facility}`" class="min-w-0 flex flex-col items-center gap-2 rounded-lg bg-app-soft px-1 py-3">
-              <view :class="facilityIcons[facility] || 'i-carbon-checkmark-outline'" class="h-6 w-6 text-app-ink" />
-              <text class="break-words text-center text-xs text-app-ink-soft leading-5">{{ facility }}</text>
+          <view class="mt-3 flex flex-wrap gap-2">
+            <view v-for="item in facilities" :key="item.label" class="box-border max-w-full min-w-0 flex items-center gap-1.5 rounded-lg bg-app-soft px-3 py-2">
+              <view aria-hidden="true" class="h-5 w-5 shrink-0 text-brand-blue" :class="item.icon" />
+              <text class="min-w-0 break-all text-sm text-app-ink-soft">{{ item.label }}</text>
             </view>
           </view>
         </view>

@@ -11,6 +11,7 @@ import {
   transformerDirectives,
   transformerVariantGroup,
 } from 'unocss'
+import { facilityIconClasses } from './src/utils/facilityIcons'
 
 export default defineConfig({
   presets: [
@@ -79,6 +80,7 @@ export default defineConfig({
   ],
   // 动态图标需要在这里配置，或者写在vue页面中注释掉
   safelist: [
+    ...facilityIconClasses,
     'i-carbon-code',
     'i-carbon-home',
     'i-my-icons-home',

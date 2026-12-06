@@ -11,6 +11,7 @@ import PersonalPage from './personal.vue'
 const mocks = vi.hoisted(() => ({
   me: vi.fn(),
   detail: vi.fn(),
+  reception: vi.fn(),
   consult: vi.fn(),
   list: vi.fn(),
   save: vi.fn(),
@@ -32,7 +33,7 @@ vi.mock('@dcloudio/uni-app', () => ({
 }))
 vi.mock('@/api/operations', async importOriginal => ({
   ...await importOriginal<typeof import('@/api/operations')>(),
-  fetchReception: vi.fn().mockResolvedValue({ availability: 'ACTIVE' }),
+  fetchReception: mocks.reception,
   startConsult: mocks.consult,
 }))
 vi.mock('@/api/login', () => ({ getUserInfo: mocks.me }))
@@ -103,6 +104,7 @@ beforeEach(() => {
   mocks.hooks = {}
   mocks.me.mockReset().mockResolvedValue({ isPropertyManager: false })
   mocks.detail.mockReset().mockResolvedValue(property())
+  mocks.reception.mockReset().mockResolvedValue({ availability: 'ACTIVE' })
   mocks.consult.mockReset().mockResolvedValue({ support: true })
   mocks.list.mockReset().mockResolvedValue({ list: [property()], total: 1 })
   mocks.save.mockReset().mockResolvedValue(undefined)
@@ -742,6 +744,65 @@ describe('个人旧列表守卫与计价', () => {
     fresh.resolve({ favorited: false })
     await flushPromises()
     expect(uni.showToast).toHaveBeenCalledOnce()
+  })
+})
+
+describe('房源详情的配套设施', () => {
+  it('按设施名称匹配图标，保留自定义名称并过滤空白和重复项', async () => {
+    mocks.detail.mockResolvedValue(property({ facilities: ['近地铁', '有车位', ' 近地铁 ', ' ', 'WiFi', '独立储藏室'] }))
+    await open(DetailPage, { id: 'p1' })
+    const panel = wrapper!.findAll('.app-panel').find(item => item.text().includes('配套设施'))!
+    expect(panel.text()).toBe('配套设施近地铁有车位WiFi独立储藏室')
+    expect(panel.get('.i-my-icons-facility-metro').element.parentElement?.textContent).toBe('近地铁')
+    expect(panel.get('.i-my-icons-facility-parking').element.parentElement?.textContent).toBe('有车位')
+    expect(panel.get('.i-my-icons-facility-wifi').element.parentElement?.textContent).toBe('WiFi')
+    expect(panel.get('.i-carbon-checkmark').element.parentElement?.textContent).toBe('独立储藏室')
+  })
+})
+
+describe('房源详情的接待提示', () => {
+  it.each([
+    {},
+    { managerName: '陈管家' },
+    { instructions: '  \n ', meetingPoint: '  ' },
+  ])('正常接待且没有到访信息时，图片排在首位 %j', async (fields) => {
+    mocks.reception.mockResolvedValue({ availability: 'ACTIVE', ...fields })
+    await open(DetailPage, { id: 'p1' })
+    expect(wrapper!.get('.app-content').element.firstElementChild?.classList.contains('detail-media')).toBe(true)
+    expect(wrapper!.text()).not.toContain('正常接待')
+  })
+
+  it.each([
+    ['instructions', '到访前请先联系管家'],
+    ['meetingPoint', '小区东门'],
+  ])('正常接待时展示已配置的 %s', async (field, value) => {
+    mocks.reception.mockResolvedValue({ availability: 'ACTIVE', [field]: value })
+    await open(DetailPage, { id: 'p1' })
+    expect(wrapper!.get('.app-content').element.firstElementChild?.textContent).toContain(value)
+  })
+
+  it.each([
+    ['PAUSED', '暂停接待'],
+    ['RENTED', '已出租'],
+    ['SOLD', '已售出'],
+  ])('%s 无额外说明时仍显示状态并拦截预约', async (availability, label) => {
+    mocks.reception.mockResolvedValue({ availability })
+    await open(DetailPage, { id: 'p1' })
+    expect(wrapper!.get('.app-content').element.firstElementChild?.textContent).toContain(label)
+    await tap('预约看房')
+    expect(uni.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: '该房源暂不接待新的预约' }))
+    expect(uni.navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('仅配置接待坐标时隐藏顶部提示，保留位置区导航', async () => {
+    const coordinates = { latitude: 31.2, longitude: 121.5 }
+    vi.stubGlobal('uni', { ...uni, openLocation: vi.fn() })
+    mocks.reception.mockResolvedValue({ availability: 'ACTIVE', ...coordinates })
+    await open(DetailPage, { id: 'p1' })
+    expect(wrapper!.text()).not.toContain('正常接待')
+    const location = wrapper!.findAll('.app-panel').find(panel => panel.text().includes('测试地址'))
+    await location!.get('button').trigger('tap')
+    expect(uni.openLocation).toHaveBeenCalledWith(expect.objectContaining(coordinates))
   })
 })
 
