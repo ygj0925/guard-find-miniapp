@@ -49,6 +49,11 @@ function property(id: string): Property {
 function button(wrapper: ReturnType<typeof mount>, text: string) {
   return wrapper.findAll('button').find(item => item.text().replace('HOT', '').trim() === text)!
 }
+async function openCities(wrapper: ReturnType<typeof mount>) {
+  await wrapper.get('[aria-label="选择城市"]').trigger('tap')
+  await wrapper.get('[aria-label="切换城市"]').trigger('tap')
+}
+
 async function render() {
   const page = { $mpType: 'page' }
   const wrapper = mount(IndexPage, {
@@ -56,10 +61,8 @@ async function render() {
       provide: pageHeaderScrollMixin.provide.call(page),
       stubs: {
         'scroll-view': { template: '<div><slot /></div>' },
-        'picker': { template: '<div class="picker-stub"><slot /></div>' },
         'swiper': { template: '<div><slot /></div>' },
         'swiper-item': { template: '<div><slot /></div>' },
-        'wd-popup': { props: ['modelValue'], template: '<div v-if="modelValue"><slot /></div>' },
       },
     },
   })
@@ -89,7 +92,10 @@ beforeEach(() => {
   state.favorite.mockReset().mockResolvedValue({ favorited: true })
   state.token = ''
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
 
 describe('首页搜索与分页', () => {
   it('定位仅由用户发起，坐标无城市时可以手选，迟到的定位不覆盖手选结果', async () => {
@@ -98,8 +104,8 @@ describe('首页搜索与分页', () => {
     const wrapper = await render()
     expect(getLocation).not.toHaveBeenCalled()
     const selectCity = wrapper.get('.filter-button[aria-label="选择城市"]')
-    expect(selectCity.text()).toContain('不限城市')
-    await selectCity.trigger('tap')
+    expect(selectCity.text()).toBe('位置')
+    await openCities(wrapper)
     await button(wrapper, '使用定位城市').trigger('tap')
     const first = getLocation.mock.calls[0][0]
     first.success({ latitude: 39.9, longitude: 116.4 })
@@ -113,18 +119,18 @@ describe('首页搜索与分页', () => {
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ city: '北京市' }))
     expect(selectCity.text()).toContain('北京')
-    await selectCity.trigger('tap')
+    await openCities(wrapper)
     await button(wrapper, '不限城市').trigger('tap')
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ city: undefined }))
-    expect(selectCity.text()).toContain('不限城市')
+    expect(selectCity.text()).toBe('位置')
     wrapper.unmount()
   })
 
   it('定位地址匹配行政区后按同一城市展示并请求房源', async () => {
     Object.assign(uni, { getLocation: vi.fn(options => options.success({ address: { city: '北京' } })) })
     const wrapper = await render()
-    await wrapper.get('.filter-button[aria-label="选择城市"]').trigger('tap')
+    await openCities(wrapper)
     await button(wrapper, '使用定位城市').trigger('tap')
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ city: '北京市' }))
@@ -136,8 +142,7 @@ describe('首页搜索与分页', () => {
   it('按省展开和收起不触发筛选，选中后按市查询并保留最近选择和所属省', async () => {
     Object.assign(uni, { setStorageSync: vi.fn() })
     const wrapper = await render()
-    const open = wrapper.get('.filter-button[aria-label="选择城市"]')
-    await open.trigger('tap')
+    await openCities(wrapper)
     const picker = wrapper.get('.city-picker-overlay')
     const province = 'button[aria-label="展开浙江省"]'
     const expandedProvince = 'button[aria-label="收起浙江省"]'
@@ -153,7 +158,7 @@ describe('首页搜索与分页', () => {
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ city: '温州市' }))
     expect(uni.setStorageSync).toHaveBeenCalledWith('guard-find-city-history', ['温州市'])
     expect(wrapper.find('.city-picker-overlay').exists()).toBe(false)
-    await open.trigger('tap')
+    await openCities(wrapper)
     const reopened = wrapper.get('.city-picker-overlay')
     expect(reopened.find(expandedProvince).exists()).toBe(true)
     expect(reopened.get('.city-picker-row[aria-pressed="true"]').text()).toBe('温州')
@@ -163,7 +168,7 @@ describe('首页搜索与分页', () => {
 
   it('按字母浏览可跳到对应城市分组，也能切回按省份', async () => {
     const wrapper = await render()
-    await wrapper.get('.filter-button[aria-label="选择城市"]').trigger('tap')
+    await openCities(wrapper)
     await button(wrapper, '按字母').trigger('tap')
     const picker = wrapper.get('.city-picker-overlay')
     await picker.get('button[aria-label="跳到 H"]').trigger('tap')
@@ -180,8 +185,7 @@ describe('首页搜索与分页', () => {
 
   it('搜索城市时只显示匹配项，选中后再次打开会恢复城市列表', async () => {
     const wrapper = await render()
-    const open = wrapper.get('.filter-button[aria-label="选择城市"]')
-    await open.trigger('tap')
+    await openCities(wrapper)
     const picker = wrapper.get('.city-picker-overlay')
     const search = picker.get('input[aria-label="搜索城市"]')
     await search.setValue('未收录城市')
@@ -199,7 +203,7 @@ describe('首页搜索与分页', () => {
     await matches.find(row => row.text() === '苏州')!.trigger('tap')
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ city: '苏州市' }))
-    await open.trigger('tap')
+    await openCities(wrapper)
     const reopened = wrapper.get('.city-picker-overlay')
     expect(reopened.get('input').element.value).toBe('')
     expect(reopened.get('.city-picker-row[aria-pressed="true"]').text()).toBe('苏州')
@@ -207,37 +211,98 @@ describe('首页搜索与分页', () => {
     wrapper.unmount()
   })
 
-  it('排序文案和整套高亮随已提交的查询和重置更新', async () => {
+  it('空列表点开位置时渲染选择框，弹层上沿跟随筛选栏直到吸顶', async () => {
+    state.fetch.mockResolvedValue({ list: [], total: 0 })
     const wrapper = await render()
-    const sort = wrapper.get('[aria-label="选择房源排序"]')
-    const whole = button(wrapper, '整套')
-    expect(sort.text()).toContain('最新发布')
-    expect(whole.attributes('aria-pressed')).toBe('false')
-    await whole.trigger('tap')
-    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ rentalMode: 'whole' }))
-    expect(whole.attributes('aria-pressed')).toBe('true')
-    await wrapper.get('.sort-picker').trigger('change', { detail: { value: 1 } })
-    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'priceAsc' }))
-    expect(sort.text()).toContain('价格从低到高')
-    expect(wrapper.find('.active-filters').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('重置筛选')
-    await wrapper.get('[aria-label="筛选价格和租赁方式"]').trigger('tap')
-    await button(wrapper, '重置').trigger('tap')
-    await button(wrapper, '应用筛选').trigger('tap')
-    expect(sort.text()).toContain('最新发布')
-    expect(whole.attributes('aria-pressed')).toBe('false')
+    await button(wrapper, '位置').trigger('tap')
+    await flushPromises()
+    const overlay = wrapper.get('.filter-overlay')
+    expect(overlay.get('.location-panel').text()).toContain('区域')
+    expect(overlay.get('.filter-actions').text()).toContain('确定')
+    expect(overlay.attributes('style')).toContain('top: 512px')
+    state.scroll?.({ scrollTop: 380 })
+    await wrapper.vm.$nextTick()
+    expect(overlay.attributes('style')).toContain('top: 160px')
     wrapper.unmount()
   })
 
-  it('首页从首屏到回顶使用同一个可选城的标题栏，筛选到达栏底时吸顶', async () => {
+  it('五个面板在筛选栏下切换，关闭和点击蒙层取消未提交修改', async () => {
+    const wrapper = await render()
+    const layout = button(wrapper, '户型')
+    await layout.trigger('tap')
+    expect(layout.classes()).toContain('is-open')
+    expect(wrapper.get('.filter-area .filter-panel').text()).toContain('居室')
+    await button(wrapper, '2居').trigger('tap')
+    await button(wrapper, '租金').trigger('tap')
+    expect(wrapper.findAll('.filter-panel')).toHaveLength(1)
+    expect(layout.attributes('aria-expanded')).toBe('false')
+    await button(wrapper, '2000-3000').trigger('tap')
+    await wrapper.get('.filter-mask').trigger('tap')
+    expect(wrapper.find('.filter-panel').exists()).toBe(false)
+    await layout.trigger('tap')
+    expect(button(wrapper, '2居').attributes('aria-pressed')).toBe('false')
+    await layout.trigger('tap')
+    expect(state.fetch).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('切换区域和地铁时互斥，确认后翻页沿用线路和站点', async () => {
+    const wrapper = await render()
+    const location = wrapper.get('[aria-label="选择城市"]')
+    await location.trigger('tap')
+    await button(wrapper, '浦东新区').trigger('tap')
+    await button(wrapper, '陆家嘴').trigger('tap')
+    expect(state.fetch).toHaveBeenCalledTimes(1)
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ city: '上海市', district: '浦东新区', neighborhood: '陆家嘴' }))
+    await location.trigger('tap')
+    await button(wrapper, '地铁').trigger('tap')
+    await button(wrapper, '1号线').trigger('tap')
+    await button(wrapper, '莘庄').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await flushPromises()
+    state.more?.()
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({
+      page: 2,
+      city: '上海市',
+      district: undefined,
+      neighborhood: undefined,
+      metroLine: '1号线',
+      metroStation: '莘庄',
+    }))
+    await location.trigger('tap')
+    await button(wrapper, '重置').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ city: undefined, metroLine: undefined, metroStation: undefined }))
+    wrapper.unmount()
+  })
+
+  it('排序五项点选即生效，重新打开标记已选项', async () => {
+    const wrapper = await render()
+    const sort = wrapper.get('[aria-label="选择房源排序"]')
+    for (const [label, value] of [['价格从低到高', 'priceAsc'], ['价格从高到低', 'priceDesc'], ['面积从小到大', 'areaAsc'], ['面积从大到小', 'areaDesc'], ['最新发布', 'newest']]) {
+      await sort.trigger('tap')
+      expect(wrapper.find('.filter-actions').exists()).toBe(false)
+      await button(wrapper, label).trigger('tap')
+      expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, sort: value }))
+      expect(wrapper.find('.sort-options').exists()).toBe(false)
+      await sort.trigger('tap')
+      expect(wrapper.get('.sort-option.selected').text()).toBe(label)
+      await sort.trigger('tap')
+    }
+    wrapper.unmount()
+  })
+
+  it('标题栏只显示品牌，唯一的位置入口随筛选栏吸顶，选城弹层独立滚动', async () => {
     const wrapper = await render()
     const header = wrapper.get('.wechat-header')
-    const citySelector = 'button[aria-label="更换首页城市"]'
-    const city = header.get(citySelector)
+    const citySelector = 'button[aria-label="选择城市"]'
+    const city = wrapper.get('.filter-row').get(citySelector)
     expect(header.classes()).toContain('is-transparent')
-    expect(header.get('.wechat-header-title').text()).toBe('泊之湾')
+    expect(header.text()).toBe('泊之湾')
+    expect(header.find('button').exists()).toBe(false)
     expect(header.get('.wechat-header-title + .wechat-inline-art').attributes('src')).toMatch(/\/3d\/wanwan\.png$/)
-    expect(city.text()).toBe('不限城市')
+    expect(city.get('.filter-city-label').text()).toBe('位置')
     expect(wrapper.get('.home-content > :first-child').classes()).toContain('search-box')
     state.scroll?.({ scrollTop: 351 })
     await wrapper.vm.$nextTick()
@@ -250,6 +315,7 @@ describe('首页搜索与分页', () => {
     expect(wrapper.get('.filter-slot').classes()).toContain('is-sticky')
     expect(wrapper.get('.filter-area').classes()).toContain('is-sticky')
     await city.trigger('tap')
+    await wrapper.get('[aria-label="切换城市"]').trigger('tap')
     expect(city.attributes('aria-expanded')).toBe('true')
     const picker = wrapper.get('.city-picker-overlay')
     const pickerHeader = picker.get('.wechat-header')
@@ -265,14 +331,16 @@ describe('首页搜索与分页', () => {
     }
     await pickerHeader.get('button').trigger('tap')
     expect(wrapper.find('.city-picker-overlay').exists()).toBe(false)
-    await city.trigger('tap')
+    await wrapper.get('[aria-label="切换城市"]').trigger('tap')
     await button(wrapper, '上海').trigger('tap')
     await flushPromises()
-    expect(city.text()).toBe('上海')
+    expect(city.get('.filter-city-label').text()).toBe('上海')
+    expect(header.text()).toBe('泊之湾')
     expect(city.attributes('aria-expanded')).toBe('false')
     state.scroll?.({ scrollTop: 0 })
     await wrapper.vm.$nextTick()
     expect(header.classes()).toContain('is-transparent')
+    expect(wrapper.get('.wechat-header').element).toBe(header.element)
     expect(wrapper.get(citySelector).element).toBe(city.element)
     expect(wrapper.get('.filter-slot').classes()).not.toContain('is-sticky')
     expect(wrapper.get('.filter-area').classes()).not.toContain('is-sticky')
@@ -285,61 +353,76 @@ describe('首页搜索与分页', () => {
     state.more?.()
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, keyword: undefined }))
-    await button(wrapper, '搜索').trigger('tap')
+    await wrapper.get('[aria-label="搜索房源"]').trigger('tap')
     await flushPromises()
     expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, keyword: '未提交' }))
     wrapper.unmount()
   })
 
-  it('反向价格区间保留现有列表并显示错误', async () => {
+  it('自定义租金校验失败时保留列表，快捷价格可覆盖手输区间', async () => {
     const wrapper = await render()
-    await wrapper.get('[aria-label="筛选价格和租赁方式"]').trigger('tap')
+    await button(wrapper, '租金').trigger('tap')
+    expect(wrapper.findAll('.price-grid .choice')).toHaveLength(11)
     await wrapper.get('input[aria-label="最低价格"]').setValue('4000')
     await wrapper.get('input[aria-label="最高价格"]').setValue('2000')
-    await button(wrapper, '应用筛选').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
     expect(state.fetch).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('最低价格不能高于最高价格')
     expect(wrapper.text()).toContain('房源1')
+    await button(wrapper, '1000-2000').trigger('tap')
+    expect(wrapper.find('.filter-error').exists()).toBe(false)
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ minPrice: 1000, maxPrice: 2000, priceType: 'rent', priceUnit: 'month' }))
     wrapper.unmount()
   })
 
-  it('组合筛选后重置所有条件与排序', async () => {
+  it('户型与租金组合，单独清除租金后保留合租、居室、朝向和面积', async () => {
     const wrapper = await render()
-    await wrapper.get('.sort-picker').trigger('change', { detail: { value: 2 } })
-    await wrapper.get('input[aria-label="房源关键词"]').setValue(' 泊之湾 ')
-    await wrapper.get('[aria-label="筛选价格和租赁方式"]').trigger('tap')
-    await wrapper.get('input[aria-label="城市筛选"]').setValue('上海')
+    await button(wrapper, '户型').trigger('tap')
+    await button(wrapper, '合租').trigger('tap')
+    expect(wrapper.get('.confirm').text()).toContain('(1)')
+    await button(wrapper, '5居+').trigger('tap')
+    await button(wrapper, '南北').trigger('tap')
+    await button(wrapper, '30-50㎡').trigger('tap')
+    expect(wrapper.get('.confirm').text()).toContain('(4)')
+    await wrapper.get('.confirm').trigger('tap')
+    const filters = { roomCount: 5, rentalMode: 'shared', orientation: '南北', minArea: 30, maxArea: 50, priceUnit: 'month' }
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining(filters))
+    await button(wrapper, '租金').trigger('tap')
     await wrapper.get('input[aria-label="最低价格"]').setValue('0')
-    await button(wrapper, '应用筛选').trigger('tap')
-    await flushPromises()
-    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, keyword: '泊之湾', city: '上海', minPrice: 0, sort: 'priceDesc' }))
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
-    await wrapper.get('[aria-label="筛选价格和租赁方式"]').trigger('tap')
-    const callsBeforeReset = state.fetch.mock.calls.length
+    await wrapper.get('input[aria-label="最高价格"]').setValue('2975.50')
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ ...filters, minPrice: 0, maxPrice: 2975.5 }))
+    await button(wrapper, '租金').trigger('tap')
     await button(wrapper, '重置').trigger('tap')
-    expect(state.fetch).toHaveBeenCalledTimes(callsBeforeReset)
-    await button(wrapper, '应用筛选').trigger('tap')
-    await flushPromises()
-    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, keyword: undefined, city: undefined, minPrice: undefined, sort: 'newest' }))
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ ...filters, minPrice: undefined, maxPrice: undefined }))
     wrapper.unmount()
   })
 
-  it('筛选面板独立于筛选栏，关闭时放弃未应用的条件', async () => {
+  it('更多面板跨分类保留楼层、多个亮点和随时入住，取消修改后仍按原条件查询', async () => {
     const wrapper = await render()
-    const trigger = wrapper.get('[aria-label="筛选价格和租赁方式"]')
-    await trigger.trigger('tap')
-    expect(trigger.attributes('aria-expanded')).toBe('true')
-    expect(wrapper.get('.filter-slot').find('[role="dialog"]').exists()).toBe(false)
-    expect(uni.pageScrollTo).not.toHaveBeenCalled()
-    await wrapper.get('.filter-price-picker').trigger('change', { detail: { value: 1 } })
-    expect(wrapper.get('[aria-label="选择租售类型"]').text()).toBe('出租')
-    await wrapper.get('input[aria-label="城市筛选"]').setValue('上海')
-    expect(state.fetch).toHaveBeenCalledTimes(1)
-    await wrapper.get('[aria-label="关闭筛选"]').trigger('tap')
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
-    await trigger.trigger('tap')
-    expect(wrapper.get('[aria-label="选择租售类型"]').text()).toBe('全部租售')
-    expect(wrapper.get<HTMLInputElement>('input[aria-label="城市筛选"]').element.value).toBe('')
+    await button(wrapper, '更多').trigger('tap')
+    await button(wrapper, '高楼层').trigger('tap')
+    await button(wrapper, '亮点').trigger('tap')
+    await button(wrapper, '地暖').trigger('tap')
+    await button(wrapper, '带阳台').trigger('tap')
+    await button(wrapper, '入住时间').trigger('tap')
+    await button(wrapper, '随时入住').trigger('tap')
+    expect(wrapper.get('.confirm').text()).toContain('(4)')
+    await wrapper.get('.confirm').trigger('tap')
+    const expected = { floorLevel: 'high', highlights: '地暖,带阳台', availableWithinDays: 0 }
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining(expected))
+    await button(wrapper, '更多').trigger('tap')
+    await button(wrapper, '亮点').trigger('tap')
+    await button(wrapper, '地暖').trigger('tap')
+    await wrapper.get('.filter-mask').trigger('tap')
+    await wrapper.get('[aria-label="搜索房源"]').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining(expected))
+    await button(wrapper, '更多').trigger('tap')
+    await button(wrapper, '重置').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ floorLevel: undefined, highlights: undefined, availableWithinDays: undefined }))
     wrapper.unmount()
   })
 
@@ -350,10 +433,10 @@ describe('首页搜索与分页', () => {
       resolveOld = resolve
     }))
     await wrapper.get('input[aria-label="房源关键词"]').setValue('旧查询')
-    await button(wrapper, '搜索').trigger('tap')
+    await wrapper.get('[aria-label="搜索房源"]').trigger('tap')
     state.fetch.mockResolvedValueOnce({ list: [property('新')], total: 1 })
     await wrapper.get('input[aria-label="房源关键词"]').setValue('新查询')
-    await button(wrapper, '搜索').trigger('tap')
+    await wrapper.get('[aria-label="搜索房源"]').trigger('tap')
     await flushPromises()
     resolveOld({ list: [property('旧')], total: 1 })
     await flushPromises()
@@ -368,7 +451,7 @@ describe('首页搜索与分页', () => {
     expect(wrapper.text()).toContain('房源还在准备中')
     state.fetch.mockRejectedValueOnce(new Error('network'))
     await wrapper.get('input[aria-label="房源关键词"]').setValue('查询')
-    await button(wrapper, '搜索').trigger('tap')
+    await wrapper.get('[aria-label="搜索房源"]').trigger('tap')
     await flushPromises()
     expect(wrapper.text()).toContain('房源加载失败')
     state.fetch.mockResolvedValueOnce({ list: [], total: 0 })
@@ -381,21 +464,42 @@ describe('首页搜索与分页', () => {
     wrapper.unmount()
   })
 
-  it('单间和短租使用独立筛选并清除旧价格区间', async () => {
+  it('短租、单间和公寓仍可筛选，切换计价单位清除旧价格', async () => {
     const wrapper = await render()
-    await wrapper.get('[aria-label="筛选价格和租赁方式"]').trigger('tap')
-    await wrapper.get('input[aria-label="最低价格"]').setValue('5000')
-    await button(wrapper, '应用筛选').trigger('tap')
+    await button(wrapper, '租金').trigger('tap')
+    await button(wrapper, '5000-8000').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await button(wrapper, '户型').trigger('tap')
     await button(wrapper, '民宿短租').trigger('tap')
-    await flushPromises()
-    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ rentalMode: 'short', priceUnit: 'day', priceType: 'rent', minPrice: undefined }))
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ rentalMode: 'short', priceUnit: 'day', minPrice: undefined }))
+    await button(wrapper, '租金').trigger('tap')
+    expect(wrapper.get('.price-inputs').text()).toContain('元/天')
+    await button(wrapper, '100-200').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ minPrice: 100, maxPrice: 200, priceUnit: 'day' }))
+    await button(wrapper, '户型').trigger('tap')
     await button(wrapper, '单间').trigger('tap')
-    await flushPromises()
-    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ rentalMode: 'room', priceUnit: 'month' }))
+    await button(wrapper, '公寓').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ propertyType: 'apartment', rentalMode: 'room', priceUnit: 'month', minPrice: undefined }))
+    wrapper.unmount()
+  })
+
+  it('默认隐藏快捷入口和横幅，搜索框下直接显示一行五项筛选', async () => {
+    const wrapper = await render()
+    expect(wrapper.find('.secondary-home-content').exists()).toBe(false)
+    expect(wrapper.find('.type-tabs').exists()).toBe(false)
+    const slot = wrapper.get('.search-box + .filter-slot')
+    expect(slot.findAll('.filter-row')).toHaveLength(1)
+    expect(slot.findAll('.filter-row .filter-button').map(item => item.text())).toEqual(['位置', '户型', '租金', '更多', '排序'])
+    expect(wrapper.text()).toContain('房源1')
+    expect(state.home).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
   it('房源推荐请求真实推荐筛选，活动和客服可导航', async () => {
+    vi.stubEnv('VITE_SHOW_HOME_PROMOTIONS', 'true')
     const wrapper = await render()
     await button(wrapper, '房源推荐').trigger('tap')
     await flushPromises()
@@ -409,6 +513,7 @@ describe('首页搜索与分页', () => {
   })
 
   it('首页静默加载运营信息，主动咨询时可重试并反馈电话配置状态', async () => {
+    vi.stubEnv('VITE_SHOW_HOME_PROMOTIONS', 'true')
     state.home.mockRejectedValueOnce(new Error('network'))
     const wrapper = await render()
     expect(state.home).toHaveBeenCalledWith({ hideErrorToast: true })
@@ -426,6 +531,7 @@ describe('首页搜索与分页', () => {
   })
 
   it('横幅按后台配置跳转活动详情', async () => {
+    vi.stubEnv('VITE_SHOW_HOME_PROMOTIONS', 'true')
     state.home.mockResolvedValueOnce({ supportPhone: null, serviceHours: null, activities: [], banners: [{ id: 'spring', title: '测试活动', subtitle: null, imageUrl: null, enabled: true, targetType: 'activity', targetId: 'spring' }] })
     const wrapper = await render()
     await wrapper.get('button[aria-label="测试活动"]').trigger('tap')

@@ -93,7 +93,7 @@ function viewProperties() {
 </script>
 
 <template>
-  <view class="app-tab-page">
+  <view class="app-page pb-safe">
     <WeChatPageHeader art="building" title="房源管理" />
     <view class="app-content pb-6">
       <view v-if="identity === 'checking'" class="app-panel mt-6 app-state gap-3 px-5 py-12">

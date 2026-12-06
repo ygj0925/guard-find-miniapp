@@ -269,7 +269,7 @@ function onLogout() {
   --profile-surface: rgba(255, 255, 255, 0.73);
   position: relative;
   overflow-x: hidden;
-  padding-bottom: calc(var(--app-page-bottom-safe) + 60rpx);
+  padding-bottom: calc(var(--app-page-bottom-safe) + 24rpx);
   background: var(--app-rental-background);
   color: var(--profile-ink);
 }

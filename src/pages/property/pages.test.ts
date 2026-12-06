@@ -11,6 +11,7 @@ import PersonalPage from './personal.vue'
 const mocks = vi.hoisted(() => ({
   me: vi.fn(),
   detail: vi.fn(),
+  consult: vi.fn(),
   list: vi.fn(),
   save: vi.fn(),
   status: vi.fn(),
@@ -32,7 +33,7 @@ vi.mock('@dcloudio/uni-app', () => ({
 vi.mock('@/api/operations', async importOriginal => ({
   ...await importOriginal<typeof import('@/api/operations')>(),
   fetchReception: vi.fn().mockResolvedValue({ availability: 'ACTIVE' }),
-  startConsult: vi.fn().mockResolvedValue(undefined),
+  startConsult: mocks.consult,
 }))
 vi.mock('@/api/login', () => ({ getUserInfo: mocks.me }))
 vi.mock('@/http/http', () => ({ http: {} }))
@@ -102,6 +103,7 @@ beforeEach(() => {
   mocks.hooks = {}
   mocks.me.mockReset().mockResolvedValue({ isPropertyManager: false })
   mocks.detail.mockReset().mockResolvedValue(property())
+  mocks.consult.mockReset().mockResolvedValue({ support: true })
   mocks.list.mockReset().mockResolvedValue({ list: [property()], total: 1 })
   mocks.save.mockReset().mockResolvedValue(undefined)
   mocks.status.mockReset().mockResolvedValue(undefined)
@@ -740,6 +742,48 @@ describe('个人旧列表守卫与计价', () => {
     fresh.resolve({ favorited: false })
     await flushPromises()
     expect(uni.showToast).toHaveBeenCalledOnce()
+  })
+})
+
+describe('从房源详情发起咨询', () => {
+  it('只向服务端提交房源 ID，按返回的联系人跳转并保留长 ID 和特殊字符', async () => {
+    mocks.detail.mockResolvedValue(property({ id: '10', userId: '2', contactPhone: '13800000000' }))
+    const peerName = '管家 & 张?=一'
+    mocks.consult.mockResolvedValue({ support: false, peerId: '1234567890123456789', peerName })
+    await open(DetailPage, { id: '10' })
+    await tap('在线咨询')
+    expect(mocks.consult).toHaveBeenCalledWith('10')
+    expect(uni.navigateTo).toHaveBeenCalledWith({
+      url: `/pages/message/chat?peerId=1234567890123456789&peerName=${encodeURIComponent(peerName)}`,
+    })
+  })
+
+  it('无有效联系人时使用客服，即使页面仍有旧的房东 ID', async () => {
+    mocks.detail.mockResolvedValue(property({ userId: '2' }))
+    await open(DetailPage, { id: '10' })
+    await tap('在线咨询')
+    expect(uni.navigateTo).toHaveBeenCalledWith({ url: '/pages/message/chat?mode=support' })
+  })
+
+  it('登录失效、联系人异常或用户切换时不进入错误会话', async () => {
+    token.validToken = ''
+    token.hasLogin = false
+    await open(DetailPage, { id: '10' })
+    await tap('在线咨询')
+    expect(mocks.login).toHaveBeenCalledOnce()
+    expect(mocks.consult).not.toHaveBeenCalled()
+    token.validToken = 'signed-in'
+    token.hasLogin = true
+    mocks.consult.mockResolvedValueOnce({ support: false, peerId: '0' })
+    await tap('在线咨询')
+    expect(uni.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: '咨询暂不可用，请重试' }))
+    const pending = deferred<{ support: boolean }>()
+    mocks.consult.mockReturnValueOnce(pending.promise)
+    await tap('在线咨询')
+    token.validToken = 'another-account'
+    pending.resolve({ support: true })
+    await flushPromises()
+    expect(uni.navigateTo).not.toHaveBeenCalled()
   })
 })
 

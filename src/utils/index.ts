@@ -13,37 +13,42 @@ export function getLastPage() {
   return pages[pages.length - 1] as PageInstance
 }
 
-/**
- * 获取当前页面路由的 path 路径和 redirectPath 路径
- * path 如 '/pages/login/login'
- * redirectPath 如 '/pages/demo/base/route-interceptor'
- */
+interface RoutePage {
+  route?: string
+  options?: Record<string, unknown>
+  $page?: { fullPath?: string, options?: Record<string, unknown> }
+}
+
+export function withRouteQuery(path: string, query: Record<string, unknown>) {
+  // 微信 onLoad 的参数可能已经转义，uni-app 生成 $page.fullPath 时会再编码一次。
+  const encode = (value: unknown) => encodeURIComponent(String(value ?? '')).replace(/%25([\da-f]{2})/gi, '%$1')
+  const params = Object.entries(query).map(([key, value]) => `${encode(key)}=${encode(value)}`).join('&')
+  return params ? `${path}?${params}` : path
+}
+
+export function pageUrl(page?: RoutePage) {
+  const fullPath = page?.$page?.fullPath || ''
+  const route = page?.route || fullPath.split('?')[0]
+  if (!route)
+    return ''
+  const path = route.startsWith('/') ? route : `/${route}`
+  const options = page?.options || page?.$page?.options || {}
+  if (fullPath.includes('?') && !(isMpWeixin && Object.keys(options).length))
+    return path + fullPath.slice(fullPath.indexOf('?'))
+  return withRouteQuery(path, options)
+}
+
 export function currRoute() {
-  const lastPage = getLastPage() as PageInstance
-  if (!lastPage) {
-    return {
-      path: '',
-      query: {},
-    }
-  }
-  const currRoute = lastPage.$page
-  // console.log('lastPage.$page:', currRoute)
-  // console.log('lastPage.$page.fullpath:', currRoute.fullPath)
-  // console.log('lastPage.$page.options:', currRoute.options)
-  // console.log('lastPage.options:', (lastPage as any).options)
-  // 经过多端测试，只有 fullPath 靠谱，其他都不靠谱
-  const { fullPath } = currRoute
-  // console.log(fullPath)
-  // eg: /pages/login/login?redirect=%2Fpages%2Fdemo%2Fbase%2Froute-interceptor (小程序)
-  // eg: /pages/login/login?redirect=%2Fpages%2Froute-interceptor%2Findex%3Fname%3Dfeige%26age%3D30(h5)
-  return parseUrlToObj(fullPath)
+  return parseUrlToObj(pageUrl(getLastPage()))
 }
 
 export function ensureDecodeURIComponent(url: string) {
-  if (url.startsWith('%')) {
-    return ensureDecodeURIComponent(decodeURIComponent(url))
+  try {
+    return decodeURIComponent(url)
   }
-  return url
+  catch {
+    return url
+  }
 }
 /**
  * 解析 url 得到 path 和 query
@@ -51,21 +56,19 @@ export function ensureDecodeURIComponent(url: string) {
  * 输出: {path: /pages/login/login, query: {redirect: /pages/demo/base/route-interceptor}}
  */
 export function parseUrlToObj(url: string) {
-  const [path, queryStr] = url.split('?')
-  // console.log(path, queryStr)
-
-  if (!queryStr) {
-    return {
-      path,
-      query: {},
+  const separator = url.indexOf('?')
+  const path = separator < 0 ? url : url.slice(0, separator)
+  const query: Record<string, string> = Object.create(null)
+  if (separator >= 0) {
+    for (const item of url.slice(separator + 1).split('&')) {
+      if (!item)
+        continue
+      const index = item.indexOf('=')
+      const key = index < 0 ? item : item.slice(0, index)
+      const value = index < 0 ? '' : item.slice(index + 1)
+      query[ensureDecodeURIComponent(key)] = ensureDecodeURIComponent(value)
     }
   }
-  const query: Record<string, string> = {}
-  queryStr.split('&').forEach((item) => {
-    const [key, value] = item.split('=')
-    // console.log(key, value)
-    query[key] = ensureDecodeURIComponent(value) // 这里需要统一 decodeURIComponent 一下，可以兼容h5和微信y
-  })
   return { path, query }
 }
 /**

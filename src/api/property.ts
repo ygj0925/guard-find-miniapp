@@ -8,7 +8,8 @@ export type PropertyType = 'house' | 'apartment' | 'villa' | 'shop'
 export type PriceType = 'rent' | 'sale'
 export type RentalMode = 'whole' | 'shared' | 'room' | 'short'
 export type PriceUnit = 'month' | 'day'
-export type PropertySort = 'newest' | 'priceAsc' | 'priceDesc'
+export type PropertySort = 'newest' | 'priceAsc' | 'priceDesc' | 'areaAsc' | 'areaDesc'
+export type PropertyFloorLevel = 'low' | 'middle' | 'high'
 
 export const RENTAL_MODE_LABEL: Record<RentalMode, string> = {
   whole: '整租',
@@ -76,6 +77,10 @@ export function fetchProperties(params: {
   page: number
   size: number
   city?: string
+  district?: string
+  neighborhood?: string
+  metroLine?: string
+  metroStation?: string
   propertyType?: string
   priceType?: string
   rentalMode?: string
@@ -85,6 +90,13 @@ export function fetchProperties(params: {
   keyword?: string
   minPrice?: number
   maxPrice?: number
+  roomCount?: number
+  minArea?: number
+  maxArea?: number
+  orientation?: string
+  floorLevel?: PropertyFloorLevel
+  highlights?: string
+  availableWithinDays?: number
   sort?: PropertySort
 }) {
   return http.get<PageResult<Property>>('/miniapp/property/list', params)

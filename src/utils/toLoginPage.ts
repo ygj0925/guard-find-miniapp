@@ -1,5 +1,5 @@
 import { LOGIN_PAGE } from '@/router/config'
-import { currRoute, getLastPage } from '@/utils'
+import { getLastPage, pageUrl, parseUrlToObj } from '@/utils'
 import { debounce } from '@/utils/debounce'
 
 interface ToLoginPageOptions {
@@ -20,28 +20,14 @@ export interface LoginPageNavigationResult {
   message?: string
 }
 
-function getRedirectQuery(queryString: string) {
-  if (queryString.includes('redirect=')) {
-    return queryString
-  }
-
-  const { path, query } = currRoute()
-  if (!path) {
-    return queryString
-  }
-  const queryStringFromRoute = Object.entries(query)
-    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
-    .join('&')
-  const redirect = `${path}${queryStringFromRoute ? `?${queryStringFromRoute}` : ''}`
-  const separator = queryString ? (queryString.startsWith('?') ? '&' : '?') : '?'
-  return `${queryString}${separator}redirect=${encodeURIComponent(redirect)}`
-}
-
 function resolveLoginPageTarget(options: ToLoginPageOptions = {}) {
   const { mode = 'navigateTo', queryString = '' } = options
-  const url = `${LOGIN_PAGE}${getRedirectQuery(queryString)}`
-  const currentPage = getLastPage()
-  const currentPath = currentPage?.route ? `/${currentPage.route}` : ''
+  const source = pageUrl(getLastPage())
+  const currentPath = source.split('?')[0]
+  const params = queryString.replace(/^\?/, '')
+  let url = params ? `${LOGIN_PAGE}?${params}` : LOGIN_PAGE
+  if (source && !('redirect' in parseUrlToObj(url).query))
+    url += `${params ? '&' : '?'}redirect=${encodeURIComponent(source)}`
   return { mode, url, currentPath }
 }
 

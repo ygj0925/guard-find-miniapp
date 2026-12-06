@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ImMessage } from '@/api/im'
 import type { ChatState } from '@/utils/chatSync'
+import { isH5 } from '@uni-helper/uni-env'
 import {
   fetchMessages,
   fetchSupportMessages,
@@ -13,6 +14,7 @@ import { fetchSupportContext } from '@/api/operations'
 import { fetchLease } from '@/api/leases'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 import { useTokenStore } from '@/store/token'
+import { ensureDecodeURIComponent } from '@/utils'
 import { createChatSync } from '@/utils/chatSync'
 import { disconnectImSocket, isImSocketConnected, subscribeImSocket } from '@/utils/imSocket'
 import { toLoginPage } from '@/utils/toLoginPage'
@@ -75,7 +77,9 @@ onLoad((query) => {
   route.support = query?.mode === 'support'
   route.convId = String(query?.convId || '')
   route.peerId = String(query?.peerId || '')
-  chatTitle.value = route.support ? '公寓管家' : query?.peerName ? decodeURIComponent(query.peerName) : '对方'
+  // H5 的 onLoad 已得到解码后的昵称，再解码会破坏字面量 %26 或抛出 URIError。
+  const peerName = query?.peerName || '对方'
+  chatTitle.value = route.support ? '公寓管家' : isH5 ? peerName : ensureDecodeURIComponent(peerName)
 })
 watch(() => tokenStore.validToken, (token) => {
   contextGeneration++

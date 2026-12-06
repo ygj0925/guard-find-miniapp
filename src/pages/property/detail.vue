@@ -11,7 +11,6 @@ import {
   toggleFavorite,
 } from '@/api/property'
 import { useTokenStore } from '@/store/token'
-import { useUserStore } from '@/store/user'
 import { toLoginPage } from '@/utils/toLoginPage'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 
@@ -208,39 +207,31 @@ function callOwner() {
   }
   uni.makePhoneCall({ phoneNumber: phone })
 }
-async function chatWithOwner() {
+async function openConsultation() {
   if (chatting.value || !property.value || !requireLogin())
     return
   const item = property.value
-  const targetUserId = reception.value?.managerId || item.userId
   chatting.value = true
   const version = requestVersion
   const accessToken = useTokenStore().validToken
   try {
-    await startConsult(String(item.id), !targetUserId)
-    if (!targetUserId) {
-      if (version === requestVersion && accessToken === useTokenStore().validToken)
-        uni.navigateTo({ url: '/pages/message/chat?mode=support' })
+    const target = await startConsult(String(item.id))
+    if (version !== requestVersion || accessToken !== useTokenStore().validToken || !requireLogin())
+      return
+    if (target?.support === true) {
+      uni.navigateTo({ url: '/pages/message/chat?mode=support' })
       return
     }
-    const user = await useUserStore().fetchUserInfo({ commit: false })
-    if (version !== requestVersion || !requireLogin() || accessToken !== useTokenStore().validToken)
-      return
-    if (!user.userId || String(user.userId) === '-1') {
-      uni.showToast({ title: '无法确认登录信息，请重新登录', icon: 'none' })
-      return
-    }
-    if (String(user.userId) === String(targetUserId)) {
-      uni.showToast({ title: '这是您发布的房源，不能与自己私信', icon: 'none' })
-      return
-    }
-    const name = encodeURIComponent(reception.value?.managerName || item.contactName || item.ownerNickname || '管家')
+    if (target?.support !== false || !/^[1-9]\d*$/.test(target.peerId))
+      throw new Error('无效的咨询联系人')
+    const name = encodeURIComponent(target.peerName || '房源联系人')
     uni.navigateTo({
-      url: `/pages/message/chat?peerId=${encodeURIComponent(String(targetUserId))}&peerName=${name}`,
+      url: `/pages/message/chat?peerId=${target.peerId}&peerName=${name}`,
     })
   }
   catch {
-    uni.showToast({ title: '咨询暂不可用，请重试', icon: 'none' })
+    if (version === requestVersion && accessToken === useTokenStore().validToken)
+      uni.showToast({ title: '咨询暂不可用，请重试', icon: 'none' })
   }
   finally {
     chatting.value = false
@@ -412,7 +403,7 @@ function returnToProperties() {
         <view class="app-panel mt-3 p-4">
           <view class="flex items-center gap-2">
             <view class="i-carbon-user h-5 w-5 text-app-ink" />
-            <text class="app-section-title">{{ property.userId ? '联系房东' : '联系管家' }}</text>
+            <text class="app-section-title">房源联系人</text>
           </view>
           <text v-if="property.contactName || property.ownerNickname" class="mt-3 block break-words text-sm text-app-ink-soft">{{ property.contactName || property.ownerNickname }}</text>
           <text v-if="property.contactPhone?.trim()" class="mt-2 block break-all text-sm text-app-ink-soft">{{ property.contactPhone }}</text>
@@ -435,8 +426,8 @@ function returnToProperties() {
               <view class="i-carbon-phone h-6 w-6" />
               <text class="text-xs">电话</text>
             </button>
-            <button class="app-secondary-button" :disabled="chatting" :loading="chatting" @tap="chatWithOwner">
-              {{ property.userId ? '咨询房东' : '咨询管家' }}
+            <button class="app-secondary-button" :disabled="chatting" :loading="chatting" @tap="openConsultation">
+              在线咨询
             </button>
             <button class="app-primary-button" @tap="book">
               预约看房

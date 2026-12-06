@@ -215,7 +215,7 @@ onPullDownRefresh(() => {
 <template>
   <view class="message-page app-tab-page">
     <WeChatPageHeader art="chat" title="消息" :show-back="false" />
-    <view class="message-content app-content pb-48rpx pt-0">
+    <view class="message-content app-content">
       <view v-if="!isAuthenticated" class="guest-state app-panel">
         <image class="message-guest-art" :src="rentalArt.wanwan" mode="aspectFit" aria-hidden="true" />
         <text class="guest-title">登录后查看消息</text>
@@ -345,12 +345,12 @@ onPullDownRefresh(() => {
               重新加载
             </button>
           </view>
-          <view v-else class="app-state">
+          <view v-else class="app-state py-6">
             <view class="mx-auto h-112rpx w-112rpx flex items-center justify-center rounded-full bg-app-soft text-brand-blue" aria-hidden="true">
               <view class="i-carbon-chat h-56rpx w-56rpx" />
             </view>
-            <text class="mt-24rpx block text-base text-app-ink font-semibold">还没有会话</text>
-            <text class="mt-12rpx block text-sm text-app-muted leading-22px">
+            <text class="block text-base text-app-ink font-semibold">还没有会话</text>
+            <text class="block text-sm text-app-muted leading-22px">
               从房源详情发起沟通，或联系公寓管家
             </text>
           </view>
@@ -372,8 +372,6 @@ onPullDownRefresh(() => {
 }
 
 .message-page {
-  box-sizing: border-box;
-  min-height: calc(var(--app-viewport-height) + env(safe-area-inset-bottom));
   padding-bottom: calc(var(--app-page-bottom-safe) + 24rpx);
 }
 .message-content {

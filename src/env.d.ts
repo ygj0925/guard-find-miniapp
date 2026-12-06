@@ -11,6 +11,8 @@ declare module '*.vue' {
 interface ImportMetaEnv {
   /** 网站标题，应用名称 */
   readonly VITE_APP_TITLE: string
+  /** 首页快捷入口和宣传横幅 */
+  readonly VITE_SHOW_HOME_PROMOTIONS?: 'true' | 'false'
   /** 后台接口地址 */
   readonly VITE_SERVER_BASEURL: string
   /** 微信小程序开发版后台接口地址，不配置则使用 VITE_SERVER_BASEURL */

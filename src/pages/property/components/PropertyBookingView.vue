@@ -297,7 +297,7 @@ function returnToProperty() {
 </script>
 
 <template>
-  <view class="bookings-page app-page" :class="propertyId ? 'booking-form-page' : ''">
+  <view class="bookings-page" :class="propertyId ? 'booking-form-page app-page' : 'app-tab-page'">
     <WeChatPageHeader art="calendar" :show-back="Boolean(propertyId)" title="看房预约" />
     <view class="app-content py-4">
       <template v-if="propertyId">
@@ -561,10 +561,6 @@ function returnToProperty() {
   height: 35px;
   flex-shrink: 0;
 }
-.bookings-page {
-  padding-bottom: calc(var(--app-page-bottom-safe) + 24px);
-}
-
 .booking-form-page {
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }

@@ -3,7 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick, reactive, ref, toRefs, watch } from 'vue'
 import Chat from './chat.vue'
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }))
+const { get, platform } = vi.hoisted(() => ({ get: vi.fn(), platform: { isH5: false } }))
+vi.mock('@uni-helper/uni-env', () => platform)
 vi.mock('@/http/http', () => ({ http: { get } }))
 vi.mock('@/store/token', () => ({ useTokenStore: () => ({ validToken: 'test', updateNowTime: vi.fn() }) }))
 vi.mock('@/utils/imSocket', () => ({
@@ -15,13 +16,20 @@ vi.mock('@/utils/toLoginPage', () => ({ toLoginPage: vi.fn() }))
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('uses the message list offset for the header and still anchors incoming messages at the end', async () => {
+it.each([
+  [false, '王管家', '王管家'],
+  [false, encodeURIComponent('李 & 王 100%'), '李 & 王 100%'],
+  [false, '王管家 100%', '王管家 100%'],
+  [true, '李 & 王 100%', '李 & 王 100%'],
+  [true, '王管家 %26', '王管家 %26'],
+] as const)('解析聊天标题并保留消息滚动、锚点和输入栏（H5=%s，昵称=%s）', async (isH5, peerName, title) => {
+  platform.isH5 = isH5
   let show!: () => void
   let unload!: () => void
   for (const [name, value] of Object.entries({ ref, reactive, toRefs, watch, nextTick }))
     vi.stubGlobal(name, value)
   vi.stubGlobal('definePage', vi.fn())
-  vi.stubGlobal('onLoad', (callback: (query: Record<string, string>) => void) => callback({ convId: '1', peerName: '王管家' }))
+  vi.stubGlobal('onLoad', (callback: (query: Record<string, string>) => void) => callback({ convId: '1', peerName }))
   vi.stubGlobal('onShow', (callback: () => void) => {
     show = callback
   })
@@ -45,7 +53,7 @@ it('uses the message list offset for the header and still anchors incoming messa
     const list = wrapper.get('.chat-scroll')
     const composer = wrapper.get('.chat-composer').element
     expect(header.attributes('data-scrolled')).toBe('false')
-    expect(header.text()).toBe('王管家')
+    expect(header.text()).toBe(title)
     show()
     await flushPromises()
     expect(list.text()).toContain('你好')

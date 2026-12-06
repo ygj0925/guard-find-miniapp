@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onUnload } from '@dcloudio/uni-app'
+import { onLoad, onReady, onUnload } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { wechatMiniappLogin } from '@/api/login'
 import { acceptPolicy, fetchOpsSettings } from '@/api/operations'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
+import { returnAfterLogin } from '@/router/loginReturn'
 import { useTokenStore } from '@/store/token'
+import { currRoute } from '@/utils'
 import { rentalArt } from '@/utils/rentalArt'
 
 definePage({
@@ -21,6 +23,19 @@ const loading = ref(false)
 const agreed = ref(false)
 const error = ref('')
 let active = true
+let redirect = ''
+onLoad((query) => {
+  redirect = query?.redirect || ''
+  // #ifdef H5
+  // 分享链接会先经 Vue Router 和 uni-app 分别解码。读取原始 URL，避免内层 %26 被拆成新参数。
+  redirect = currRoute().query.redirect || redirect
+  // #endif
+})
+onReady(() => {
+  // 已有登录态的分享直达需等首个页面入栈后再跳转。
+  if (active && !loading.value && tokenStore.updateNowTime().hasLogin)
+    returnAfterLogin(redirect)
+})
 onUnload(() => {
   active = false
 })
@@ -82,10 +97,7 @@ async function loginWithPhone(event: { detail?: { code?: string } }) {
       return
     tokenStore.setTokenInfo(session)
     uni.showToast({ title: '登录成功', icon: 'success' })
-    if (getCurrentPages().length > 1)
-      uni.navigateBack({ fail: skipLogin })
-    else
-      skipLogin()
+    returnAfterLogin(redirect)
   }
   catch (failure) {
     if (active)

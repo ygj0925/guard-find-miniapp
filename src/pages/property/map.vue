@@ -377,7 +377,6 @@ onUnload(() => {
   color: #1e3159;
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--app-rental-background);
-  min-height: 100vh;
 }
 .search-panel {
   margin: 8px 12px 12px;
