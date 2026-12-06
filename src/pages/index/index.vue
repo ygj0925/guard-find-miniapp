@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import type { Property, RegionNode } from '@/api/property'
 import type { HomeBanner, PropertyHome } from '@/api/propertyHome'
+import type { HomeFilterChip } from '@/utils/homeFilterChips'
 import type { PropertyFilterDraft } from '@/utils/propertyFilters'
 import { onLoad, onPageScroll, onPullDownRefresh, onReachBottom, onShareAppMessage, onShareTimeline, onShow, onUnload } from '@dcloudio/uni-app'
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { usePageHeaderLayout } from '@/hooks/usePageHeaderLayout'
 import { fetchProperties, fetchRegionTree } from '@/api/property'
 import { fetchPropertyHome } from '@/api/propertyHome'
 import PropertyCard from '@/components/PropertyCard.vue'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 import { useTokenStore } from '@/store/token'
+import { homeFilterChips } from '@/utils/homeFilterChips'
 import { refreshMessageBadge } from '@/utils/messageBadge'
 import { buildPropertyFilters, defaultPropertyFilters } from '@/utils/propertyFilters'
 import { toLoginPage } from '@/utils/toLoginPage'
@@ -64,7 +66,10 @@ onMounted(() => {
 })
 onBeforeUnmount(() => uni.offWindowResize?.(measureFilterPosition))
 const draft = reactive(defaultPropertyFilters())
+const searchText = ref('')
 const applied = ref(buildPropertyFilters(draft))
+const filterChips = computed(() => homeFilterChips(applied.value))
+watch(() => filterChips.value.length > 0, measureFilterPosition)
 const activePanel = ref<'location' | 'layout' | 'rent' | 'more' | 'sort' | ''>('')
 const filterError = ref('')
 const items = ref<Property[]>([])
@@ -254,9 +259,17 @@ function togglePanel(panel: typeof activePanel.value) {
   if (activePanel.value)
     void measureFilterPosition()
 }
+function search() {
+  applyFilters({ ...draft, keyword: searchText.value })
+}
+function removeFilter(chip: HomeFilterChip) {
+  if (chip.key === 'keyword' && searchText.value.trim() === applied.value.keyword)
+    searchText.value = ''
+  applyFilters({ ...draft, ...chip.clear })
+}
 function clearFilters() {
-  Object.assign(draft, defaultPropertyFilters())
-  applyFilters()
+  searchText.value = ''
+  applyFilters(defaultPropertyFilters())
 }
 function scrollToProperties() {
   if (Number.isFinite(filterDocumentTop))
@@ -306,6 +319,7 @@ function shortcut(key: string) {
     return
   }
   const city = draft.city
+  searchText.value = ''
   Object.assign(draft, defaultPropertyFilters(), { city })
   if (key === 'recommended') {
     draft.recommended = true
@@ -374,10 +388,10 @@ onReachBottom(() => {
     </view>
     <view class="home-content">
       <view class="search-box">
-        <button class="search-button app-tap" :loading="loading" aria-label="搜索房源" @tap="applyFilters()">
+        <button class="search-button app-tap" :loading="loading" aria-label="搜索房源" @tap="search">
           <view v-if="!loading" class="i-carbon-search text-4" aria-hidden="true" />
         </button>
-        <input v-model="draft.keyword" class="search-input min-w-0 flex-1" placeholder="搜索小区名称、地址" aria-label="房源关键词" :maxlength="64" confirm-type="search" @focus="togglePanel('')" @confirm="applyFilters()">
+        <input v-model="searchText" class="search-input min-w-0 flex-1" placeholder="搜索小区名称、地址" aria-label="房源关键词" :maxlength="64" confirm-type="search" @focus="togglePanel('')" @confirm="search">
       </view>
       <view v-if="showHomePromotions" class="secondary-home-content">
         <text class="secondary-title">更多服务</text>
@@ -414,10 +428,28 @@ onReachBottom(() => {
             @apply="applyFilters"
             @city="openCityPicker"
           />
+          <view v-if="filterChips.length > 0" class="applied-filters">
+            <scroll-view class="filter-chip-scroll" scroll-x :show-scrollbar="false" aria-label="已选筛选条件">
+              <view class="filter-chip-list">
+                <button
+                  v-for="chip in filterChips"
+                  :key="chip.key"
+                  class="filter-chip app-tap"
+                  :aria-label="`取消筛选：${chip.label}`"
+                  @tap="removeFilter(chip)"
+                >
+                  <view class="filter-chip-body">
+                    <text class="filter-chip-label truncate">{{ chip.label }}</text>
+                    <view class="i-carbon-close shrink-0 text-4 text-app-muted" aria-hidden="true" />
+                  </view>
+                </button>
+              </view>
+            </scroll-view>
+            <button v-if="filterChips.length > 2" class="filter-reset app-tap" aria-label="重置全部筛选" @tap="clearFilters">
+              重置
+            </button>
+          </view>
         </view>
-      </view>
-      <view v-if="!loading && !error && items.length" class="result-summary" aria-live="polite">
-        <text>为你找到</text><text class="result-count">{{ total }}</text><text>套房源</text>
       </view>
       <view v-if="loading" class="property-list" aria-label="正在加载房源">
         <view v-for="n in 2" :key="n" class="skeleton-card">
@@ -614,19 +646,56 @@ onReachBottom(() => {
   color: currentColor;
   transform: rotate(225deg);
 }
-.result-summary {
+.applied-filters {
   display: flex;
-  align-items: baseline;
-  gap: 4px;
-  margin: 10px 2px 0;
-  color: var(--app-muted);
-  font-size: 12px;
+  align-items: center;
+  padding-bottom: 3px;
 }
-.result-count {
-  color: var(--app-ink);
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.filter-chip-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  white-space: nowrap;
+}
+.filter-chip-list {
+  display: inline-flex;
+  gap: 7px;
+  padding: 0 14px;
+}
+.filter-chip,
+.filter-reset {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: auto;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #172239;
+  font-size: 13px;
+  line-height: 20px;
+}
+.filter-chip-body {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 9px 0 13px;
+  border-radius: 16px;
+  background: #f3f6fa;
+}
+.filter-chip-label {
+  max-width: 58vw;
+}
+.filter-reset {
+  padding: 0 16px 0 13px;
+  background: #fff;
+  box-shadow: -5px 0 10px -5px rgba(35, 52, 85, 0.14);
+  color: var(--app-brand-blue);
+  font-weight: 600;
 }
 .property-list {
   display: flex;

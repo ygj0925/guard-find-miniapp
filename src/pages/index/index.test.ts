@@ -60,6 +60,7 @@ async function render() {
     global: {
       provide: pageHeaderScrollMixin.provide.call(page),
       stubs: {
+        'page-meta': true,
         'scroll-view': { template: '<div><slot /></div>' },
         'swiper': { template: '<div><slot /></div>' },
         'swiper-item': { template: '<div><slot /></div>' },
@@ -98,6 +99,130 @@ afterEach(() => {
 })
 
 describe('首页搜索与分页', () => {
+  it('只选户型且查询有结果时，在筛选栏下显示可取消的标签，不显示房源数量提示', async () => {
+    state.fetch.mockResolvedValue({ list: [property('1')], total: 5 })
+    const wrapper = await render()
+    await button(wrapper, '户型').trigger('tap')
+    await button(wrapper, '1居').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await flushPromises()
+    expect(wrapper.get('.filter-row + .applied-filters .filter-chip-label').text()).toBe('1居')
+    expect(wrapper.find('.filter-reset').exists()).toBe(false)
+    expect(wrapper.text()).toContain('房源1')
+    expect(wrapper.text()).not.toContain('为你找到')
+    await wrapper.get('.filter-chip .i-carbon-close').trigger('tap')
+    await flushPromises()
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, roomCount: undefined }))
+    expect(wrapper.find('.applied-filters').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('为你找到')
+    wrapper.unmount()
+  })
+
+  it('展示已提交的组合筛选，三项起显示重置，移除位置后回到第一页并沿用其余条件', async () => {
+    const wrapper = await render()
+    const labels = () => wrapper.findAll('.filter-chip-label').map(item => item.text())
+    expect(wrapper.find('.applied-filters').exists()).toBe(false)
+    await button(wrapper, '位置').trigger('tap')
+    await button(wrapper, '浦东新区').trigger('tap')
+    await button(wrapper, '洋泾').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await button(wrapper, '户型').trigger('tap')
+    await button(wrapper, '1居').trigger('tap')
+    expect(labels()).toEqual(['浦东新区-洋泾'])
+    await wrapper.get('.confirm').trigger('tap')
+    expect(labels()).toEqual(['浦东新区-洋泾', '1居'])
+    expect(wrapper.find('.filter-reset').exists()).toBe(false)
+    await button(wrapper, '租金').trigger('tap')
+    await button(wrapper, '1000元以下').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await flushPromises()
+    expect(labels()).toEqual(['浦东新区-洋泾', '1居', '0-1000元'])
+    expect(wrapper.get('.filter-chip-scroll + .filter-reset').text()).toBe('重置')
+    state.more?.()
+    await flushPromises()
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }))
+    await wrapper.get('[aria-label="取消筛选：浦东新区-洋泾"]').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({
+      page: 1, city: undefined, district: undefined, neighborhood: undefined, roomCount: 1, maxPrice: 1000,
+    }))
+    expect(wrapper.find('.filter-reset').exists()).toBe(false)
+    await wrapper.get('[aria-label="取消筛选：0-1000元"]').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({
+      maxPrice: undefined, minPrice: undefined, priceType: undefined, priceUnit: undefined, roomCount: 1,
+    }))
+    await wrapper.get('[aria-label="取消筛选：1居"]').trigger('tap')
+    expect(wrapper.find('.applied-filters').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('空列表按项取消多选亮点，总重置同时清理搜索、地铁和其他条件', async () => {
+    state.fetch.mockResolvedValue({ list: [], total: 0 })
+    const wrapper = await render()
+    const input = wrapper.get<HTMLInputElement>('input[aria-label="房源关键词"]')
+    await input.setValue('公园')
+    await input.trigger('confirm')
+    await button(wrapper, '位置').trigger('tap')
+    await button(wrapper, '地铁').trigger('tap')
+    await button(wrapper, '1号线').trigger('tap')
+    await button(wrapper, '莘庄').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await button(wrapper, '更多').trigger('tap')
+    await button(wrapper, '低楼层').trigger('tap')
+    await button(wrapper, '亮点').trigger('tap')
+    await button(wrapper, '地暖').trigger('tap')
+    await button(wrapper, '带阳台').trigger('tap')
+    await button(wrapper, '入住时间').trigger('tap')
+    await button(wrapper, '随时入住').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await flushPromises()
+    expect(wrapper.findAll('.filter-chip-label').map(item => item.text())).toEqual([
+      '公园', '1号线-莘庄', '低楼层', '地暖', '带阳台', '随时入住',
+    ])
+    expect(wrapper.text()).toContain('没有找到符合条件的房源')
+    await input.setValue('未提交')
+    await wrapper.get('[aria-label="取消筛选：地暖"]').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({
+      page: 1, highlights: '带阳台', keyword: '公园', metroStation: '莘庄', availableWithinDays: 0,
+    }))
+    expect(input.element.value).toBe('未提交')
+    await button(wrapper, '更多').trigger('tap')
+    await button(wrapper, '亮点').trigger('tap')
+    expect(button(wrapper, '地暖').attributes('aria-pressed')).toBe('false')
+    expect(button(wrapper, '带阳台').attributes('aria-pressed')).toBe('true')
+    await wrapper.get('.filter-mask').trigger('tap')
+    await wrapper.get('.filter-reset').trigger('tap')
+    await flushPromises()
+    expect(state.fetch.mock.calls.at(-1)?.[0]).toEqual(state.fetch.mock.calls[0][0])
+    expect(input.element.value).toBe('')
+    expect(wrapper.find('.applied-filters').exists()).toBe(false)
+    expect(wrapper.text()).toContain('房源还在准备中')
+    wrapper.unmount()
+  })
+
+  it('取消单项保留排序和日租金额，取消最后的租金条件才清除计价单位', async () => {
+    const wrapper = await render()
+    await button(wrapper, '排序').trigger('tap')
+    await button(wrapper, '价格从低到高').trigger('tap')
+    expect(wrapper.find('.applied-filters').exists()).toBe(false)
+    await button(wrapper, '户型').trigger('tap')
+    await button(wrapper, '民宿短租').trigger('tap')
+    await button(wrapper, '30-50㎡').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await button(wrapper, '租金').trigger('tap')
+    await button(wrapper, '100-200').trigger('tap')
+    await wrapper.get('.confirm').trigger('tap')
+    await wrapper.get('[aria-label="取消筛选：民宿短租"]').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({
+      sort: 'priceAsc', priceType: 'rent', priceUnit: 'day', minPrice: 100, maxPrice: 200, rentalMode: undefined,
+    }))
+    await wrapper.get('[aria-label="取消筛选：30-50㎡"]').trigger('tap')
+    await wrapper.get('[aria-label="取消筛选：100-200元/天"]').trigger('tap')
+    expect(state.fetch).toHaveBeenLastCalledWith(expect.objectContaining({
+      sort: 'priceAsc', minArea: undefined, maxArea: undefined, priceType: undefined, priceUnit: undefined,
+    }))
+    wrapper.unmount()
+  })
+
   it('定位仅由用户发起，坐标无城市时可以手选，迟到的定位不覆盖手选结果', async () => {
     const getLocation = vi.fn()
     Object.assign(uni, { getLocation })
