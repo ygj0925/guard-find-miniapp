@@ -103,8 +103,8 @@ export function fetchProperties(params: {
 }
 
 /** 房源详情(浏览计数自增,登录用户回填 isFavorited 并记录足迹) */
-export function fetchPropertyDetail(id: string | number | string) {
-  return http.get<Property>(`/miniapp/property/${id}`)
+export function fetchPropertyDetail(id: string | number, anonymous = false) {
+  return http.get<Property>(`/miniapp/property/${id}`, undefined, undefined, { skipAuth: anonymous })
 }
 
 export type PropertyInput = Pick<

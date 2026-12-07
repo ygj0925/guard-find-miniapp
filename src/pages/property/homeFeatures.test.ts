@@ -125,12 +125,13 @@ describe('客服中心', () => {
     expect(uni.makePhoneCall).not.toHaveBeenCalled()
   })
   it('配置电话号码和时间可拨打，登录后进入真实客服聊天', async () => {
-    state.loggedIn = true
     state.home.mockResolvedValue({ ...emptyHome, supportPhone: '400-123-4567', serviceHours: '09:00-18:00' })
     await openSupport()
     expect(wrapper!.text()).toContain('09:00-18:00')
     await button('拨打咨询电话').trigger('tap')
-    expect(uni.makePhoneCall).toHaveBeenCalledWith({ phoneNumber: '400-123-4567' })
+    expect(uni.makePhoneCall).toHaveBeenCalledWith(expect.objectContaining({ phoneNumber: '400-123-4567' }))
+    expect(state.login).not.toHaveBeenCalled()
+    state.loggedIn = true
     await button('联系公寓管家').trigger('tap')
     expect(uni.navigateTo).toHaveBeenCalledWith({ url: '/pages/message/chat?mode=support' })
   })

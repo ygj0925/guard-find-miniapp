@@ -807,6 +807,31 @@ describe('房源详情的接待提示', () => {
 })
 
 describe('从房源详情发起咨询', () => {
+  it('房源未留电话时可前往公开客服中心，无需登录', async () => {
+    token.hasLogin = false
+    token.validToken = ''
+    const showModal = vi.fn(({ success }) => success({ confirm: true }))
+    vi.stubGlobal('uni', { ...uni, showModal, makePhoneCall: vi.fn() })
+    await open(DetailPage, { id: '10' })
+    await tap('拨打联系电话')
+    expect(showModal).toHaveBeenCalledOnce()
+    expect(uni.navigateTo).toHaveBeenCalledWith({ url: '/pages/message/support' })
+    expect(uni.makePhoneCall).not.toHaveBeenCalled()
+    expect(mocks.login).not.toHaveBeenCalled()
+  })
+  it('游客可以直接拨打公开号码，预约仍需登录', async () => {
+    token.hasLogin = false
+    token.validToken = ''
+    vi.stubGlobal('uni', { ...uni, makePhoneCall: vi.fn() })
+    mocks.detail.mockResolvedValue(property({ id: '10', contactPhone: ' 400-123-4567 ' }))
+    await open(DetailPage, { id: '10' })
+    expect(mocks.detail).toHaveBeenCalledWith('10', true)
+    await tap('拨打联系电话')
+    expect(uni.makePhoneCall).toHaveBeenCalledWith(expect.objectContaining({ phoneNumber: '400-123-4567' }))
+    expect(mocks.login).not.toHaveBeenCalled()
+    await tap('预约看房')
+    expect(mocks.login).toHaveBeenCalledOnce()
+  })
   it('只向服务端提交房源 ID，按返回的联系人跳转并保留长 ID 和特殊字符', async () => {
     mocks.detail.mockResolvedValue(property({ id: '10', userId: '2', contactPhone: '13800000000' }))
     const peerName = '管家 & 张?=一'

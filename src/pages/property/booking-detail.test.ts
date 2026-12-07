@@ -26,3 +26,16 @@ it('clears private data on hide and discards an old account response', async()=>
  mocks.detail.mockResolvedValueOnce({...detail,contactName:'新账号',contactPhone:'new'});token.validToken='second';await flushPromises()
  resolve(detail);await flushPromises();expect(wrapper!.text()).toContain('新账号');expect(wrapper!.text()).not.toContain('13800000000')
 })
+it.each(['accept', 'reject'] as const)('预约提醒按微信返回的授权结果 %s 登记', async (answer) => {
+  mocks.settings.mockResolvedValue({ subscriptionEnabled: true, templateId: 'booking-template' })
+  const requestSubscribeMessage = vi.fn(({ success }) => success({ 'booking-template': answer }))
+  vi.stubGlobal('uni', { ...uni, requestSubscribeMessage })
+  await open()
+  await button('订阅微信预约提醒').trigger('tap')
+  await flushPromises()
+  expect(requestSubscribeMessage).toHaveBeenCalledWith(expect.objectContaining({ tmplIds: ['booking-template'] }))
+  if (answer === 'accept')
+    expect(mocks.subscribe).toHaveBeenCalledWith('200', 'booking-template')
+  else
+    expect(mocks.subscribe).not.toHaveBeenCalled()
+})

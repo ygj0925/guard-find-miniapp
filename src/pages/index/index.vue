@@ -14,6 +14,7 @@ import { useTokenStore } from '@/store/token'
 import { homeFilterChips } from '@/utils/homeFilterChips'
 import { refreshMessageBadge } from '@/utils/messageBadge'
 import { buildPropertyFilters, defaultPropertyFilters } from '@/utils/propertyFilters'
+import { dialPublicPhone } from '@/utils/dialPublicPhone'
 import { toLoginPage } from '@/utils/toLoginPage'
 import HomeBanners from '@/components/HomeBanners.vue'
 import HomeShortcuts from '@/components/HomeShortcuts.vue'
@@ -288,10 +289,8 @@ function phone() {
     void loadHome()
     return
   }
-  if (home.value.supportPhone) {
-    uni.makePhoneCall({ phoneNumber: home.value.supportPhone })
+  if (dialPublicPhone(home.value.supportPhone))
     return
-  }
   uni.showModal({ title: '电话暂未配置', content: '可以通过在线咨询联系公寓管家。', confirmText: '在线咨询', success: (r) => {
     if (r.confirm)
       openChat()

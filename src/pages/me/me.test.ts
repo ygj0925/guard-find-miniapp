@@ -60,6 +60,10 @@ it('首屏、滚动和回顶沿用同一标题栏与头像，标题下无副标�
 it('访客可打开预约和消息页，访问私有入口时先登录', async () => {
   const page = render()
   expect(page.text()).toContain('未登录')
+  await page.get('button[aria-label="联系公寓管家"]').trigger('tap')
+  expect(uni.navigateTo).toHaveBeenCalledWith({ url: '/pages/message/support' })
+  expect(mocks.login).not.toHaveBeenCalled()
+  vi.mocked(uni.navigateTo).mockClear()
   await page.get('button[aria-label="登录账号"]').trigger('tap')
   await page.get('button[aria-label="我的收藏"]').trigger('tap')
   await page.get('button[aria-label="我的房源"]').trigger('tap')

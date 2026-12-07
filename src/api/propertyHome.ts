@@ -30,5 +30,5 @@ export interface PropertyHome {
 }
 
 export function fetchPropertyHome(options?: Pick<CustomRequestOptions, 'hideErrorToast'>) {
-  return http.get<PropertyHome>('/miniapp/property/home', undefined, undefined, options)
+  return http.get<PropertyHome>('/miniapp/property/home', undefined, undefined, { ...options, skipAuth: true })
 }

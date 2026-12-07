@@ -33,7 +33,7 @@ const shortcuts = [
 const services = [
   { label: '我的租约', description: '合同签署 · 续租申请 · 临期提醒', icon: '06_我的租约', open: () => openPrivate('/pages/property/leases') },
   { label: '业务通知', description: '重要消息 · 业务进展 · 系统提醒', icon: '07_业务通知', open: () => openPrivate('/pages/message/notices') },
-  { label: '联系公寓管家', description: '在线咨询 · 问题反馈 · 服务支持', icon: '08_联系公寓管家', open: goSupport },
+  { label: '联系公寓管家', description: '电话咨询 · 在线咨询', icon: '08_联系公寓管家', open: () => uni.navigateTo({ url: '/pages/message/support' }) },
 ]
 const features = [
   { label: '我的房源', icon: '09_我的房源', open: openMyListings },

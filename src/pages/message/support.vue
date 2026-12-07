@@ -4,6 +4,7 @@ import { onShow, onUnload } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { fetchPropertyHome } from '@/api/propertyHome'
 import { useTokenStore } from '@/store/token'
+import { dialPublicPhone } from '@/utils/dialPublicPhone'
 import { toLoginPage } from '@/utils/toLoginPage'
 
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
@@ -45,8 +46,7 @@ function chat() {
   uni.navigateTo({ url: '/pages/message/chat?mode=support' })
 }
 function phone() {
-  if (home.value?.supportPhone)
-    uni.makePhoneCall({ phoneNumber: home.value.supportPhone })
+  dialPublicPhone(home.value?.supportPhone)
 }
 </script>
 

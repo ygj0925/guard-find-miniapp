@@ -10,7 +10,7 @@ export function fetchOpsSettings() {
   return http.get<OpsSettings>('/miniapp/property/operations/settings', undefined, undefined, { skipAuth: true })
 }
 export function fetchReception(id: string) {
-  return http.get<Reception>(`/miniapp/property/${id}/operations`)
+  return http.get<Reception>(`/miniapp/property/${id}/operations`, undefined, undefined, { skipAuth: true })
 }
 export type ConsultTarget
   = | { support: true, peerId: null, peerName: null }

@@ -12,6 +12,7 @@ import {
 } from '@/api/property'
 import { useTokenStore } from '@/store/token'
 import { facilityIcon } from '@/utils/facilityIcons'
+import { dialPublicPhone } from '@/utils/dialPublicPhone'
 import { toLoginPage } from '@/utils/toLoginPage'
 import WeChatPageHeader from '@/components/WeChatPageHeader.vue'
 
@@ -60,7 +61,7 @@ const metadata = computed(() => {
     { label: '房源类型', value: PROPERTY_TYPE_LABEL[item.propertyType] },
     { label: '交易方式', value: item.priceType === 'rent' ? '出租' : item.priceType === 'sale' ? '出售' : null },
     { label: '租赁方式', value: item.priceType === 'rent' && item.rentalMode ? RENTAL_MODE_LABEL[item.rentalMode] : null },
-    { label: '楼层', value: item.floorInfo ? `${item.floorInfo}层` : null },
+    { label: '楼层', value: item.floorInfo ? (/^\d+$/.test(item.floorInfo) ? `${item.floorInfo}层` : item.floorInfo) : null },
     { label: '装修', value: item.decoration },
     { label: '可入住日期', value: item.availableFrom ? String(item.availableFrom).slice(0, 10) : null },
   ].filter(field => field.value)
@@ -116,7 +117,7 @@ async function load() {
     return
   }
   try {
-    const data = await fetchPropertyDetail(id.value)
+    const data = await fetchPropertyDetail(id.value, !useTokenStore().updateNowTime().hasLogin)
     if (version !== requestVersion)
       return
     property.value = data || null
@@ -195,12 +196,17 @@ function book() {
     uni.navigateTo({ url: `/pages/property/booking-form?propertyId=${encodeURIComponent(String(property.value.id))}` })
 }
 function callOwner() {
-  const phone = property.value?.contactPhone?.trim()
-  if (!phone) {
-    uni.showToast({ title: property.value?.userId ? '房东未留电话,可发私信' : '暂未填写电话，可联系公寓管家', icon: 'none' })
+  if (dialPublicPhone(property.value?.contactPhone))
     return
-  }
-  uni.makePhoneCall({ phoneNumber: phone })
+  uni.showModal({
+    title: '房源暂未留电话',
+    content: '可前往客服中心查看公寓咨询电话和服务时间。',
+    confirmText: '查看客服',
+    success: ({ confirm }) => {
+      if (confirm)
+        uni.navigateTo({ url: '/pages/message/support' })
+    },
+  })
 }
 async function openConsultation() {
   if (chatting.value || !property.value || !requireLogin())
@@ -402,7 +408,7 @@ function returnToProperties() {
           </view>
           <text v-if="property.contactName || property.ownerNickname" class="mt-3 block break-words text-sm text-app-ink-soft">{{ property.contactName || property.ownerNickname }}</text>
           <text v-if="property.contactPhone?.trim()" class="mt-2 block break-all text-sm text-app-ink-soft">{{ property.contactPhone }}</text>
-          <text v-else class="mt-3 block text-sm text-app-muted leading-6">{{ property.userId ? '房东未留电话,可发私信' : '暂未填写电话，可联系公寓管家' }}</text>
+          <text v-else class="mt-3 block text-sm text-app-muted leading-6">暂未填写电话，可前往客服中心咨询。</text>
         </view>
 
         <view class="detail-action-bar fixed inset-x-0 bottom-0 z-20 border-0 border-t border-app-border border-solid bg-white">
